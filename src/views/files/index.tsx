@@ -1,8 +1,7 @@
 import { UploadOutlined } from '@ant-design/icons'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
-import { Alert, App, Button, Drawer, Form, Popconfirm, Space, Typography, Upload, type UploadFile } from 'antd'
+import { Alert, App, Button, Drawer, Popconfirm, Space, Typography } from 'antd'
 import { useCallback, useRef, useState } from 'react'
-import UpmsFormDialog from '../../components/common/UpmsFormDialog'
 import UpmsUserSelect from '../../components/common/UpmsUserSelect'
 import useUserStore from '../../store/user'
 import { fileDate, fileSize, type FileResource } from '../../utils/fileResources'
@@ -10,9 +9,9 @@ import { isSuperAdmin, toUpmsPage } from '../../utils/upms'
 import useFileDownload from '../../utils/useFileDownload'
 import { upmsErrorText, useUpms } from '../../utils/useUpms'
 import FileDetails from './FileDetails'
+import FileUploadDialog from './FileUploadDialog'
 
 type FileFilters = { ownerId?: string }
-type FileUpload = { files: UploadFile[] }
 
 export default function FilesPage() {
   const request = useUpms()
@@ -40,16 +39,10 @@ export default function FilesPage() {
     }
   }, [admin, request])
 
-  async function upload({ files }: FileUpload) {
-    const file = files[0]?.originFileObj
-    if (!file) throw new Error('请选择要上传的文件。')
-    const body = new FormData()
-    body.append('file', file)
-    await request('/files', body)
+  const refreshAfterUpload = useCallback(() => {
     if (admin) table.current?.reset?.()
     else void table.current?.reload(true)
-    void message.success('文件已上传')
-  }
+  }, [admin])
 
   async function download(file: FileResource) {
     if (downloadingId) return
@@ -121,15 +114,7 @@ export default function FilesPage() {
         ]}
       />
       {uploading && (
-        <UpmsFormDialog<FileUpload> title="上传文件" okText="上传" onSave={upload} onClose={() => setUploading(false)}>
-          <Form.Item name="files" label="文件" extra="上传的文件归当前登录账号所有。" valuePropName="fileList"
-            getValueFromEvent={({ fileList }: { fileList: UploadFile[] }) => fileList}
-            rules={[{ required: true, type: 'array', min: 1, message: '请选择要上传的文件' }]}>
-            <Upload beforeUpload={() => false} maxCount={1}>
-              <Button>选择文件</Button>
-            </Upload>
-          </Form.Item>
-        </UpmsFormDialog>
+        <FileUploadDialog onUploaded={refreshAfterUpload} onClose={() => setUploading(false)} />
       )}
       <Drawer title="文件详情" size="large" open={Boolean(detailsId)} onClose={() => setDetailsId(undefined)}>
         {detailsId && <FileDetails key={detailsId} id={detailsId} />}

@@ -73,6 +73,9 @@ const errorMessages: Record<string, string> = {
   DICTIONARY_DICTIONARY_TYPE_NOT_FOUND: '字典已不存在，请刷新列表。',
   DICTIONARY_DICTIONARY_ITEM_NOT_FOUND: '字典项已不存在，请刷新列表。',
   DICTIONARY_INVALID_DICTIONARY_CODE: '字典编码格式不正确。',
+  FILE_UPLOAD_EXPIRED: '上传会话已过期，请重试以创建新会话。',
+  FILE_UPLOAD_INCOMPLETE: '存储尚未确认全部文件内容，请重试。',
+  FILE_UPLOAD_INVALID: '文件信息或分片不符合上传要求。',
   FILE_FILE_NOT_FOUND: '文件已不存在，请刷新列表。',
   FILE_FILENAME_CONTAINS_INVALID_CHARACTERS: '文件名含有非法字符。',
   FILE_FILE_IS_REFERENCED_BY_A_BUSINESS_OBJECT: '此文件仍有业务引用，暂无法删除。',
@@ -234,10 +237,10 @@ export async function requestUpms<T>(
   extraHeaders?: Record<string, string>,
 ) {
   const headers = new Headers(extraHeaders)
-  if (method !== 'GET') headers.set('Content-Type', 'application/json')
-  return readJson<T>(await fetchApi(path, {
-    method, headers, body: method === 'GET' ? undefined : JSON.stringify(body),
-  }, session.accessToken))
+  const payload = method === 'GET' ? undefined : body
+  const content = payload instanceof FormData ? payload : JSON.stringify(payload)
+  if (typeof content === 'string') headers.set('Content-Type', 'application/json')
+  return readJson<T>(await fetchApi(path, { method, headers, body: content }, session.accessToken))
 }
 
 export async function requestUpmsBlob(session: Session, path: string) {

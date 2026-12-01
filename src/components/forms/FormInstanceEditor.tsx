@@ -1,6 +1,8 @@
 import { Alert, Button, Card, Flex, Popconfirm, Tag, Typography } from 'antd'
 import { useRef, useState } from 'react'
 import { useUpms } from '../../utils/useUpms'
+import DirectFilePicker, { type DirectFileSelection } from '../files/DirectFilePicker'
+import ArchivedFormAttachments from './ArchivedFormAttachments'
 import { instancesPath, requireFormDetail } from './formApi'
 import FormFields from './FormFields'
 import { changeDraftSelection, changeDraftValue, formIssue, fromInstance, toDraftRequest, type FieldValue, type FormDetail, type FormIssue } from './formModel'
@@ -18,10 +20,12 @@ export default function FormInstanceEditor({ namespace, initialInstance }: {
   const [operation, setOperation] = useState<Operation>()
   const [issue, setIssue] = useState<FormIssue>()
   const [notice, setNotice] = useState('')
+  const [attachments, setAttachments] = useState<DirectFileSelection>({ uploadTokens: [], incomplete: false })
   const pending = useRef(false)
-  const submitAttempt = useRef<{ version: number; key: string }>(undefined)
+  const submitAttempt = useRef<{ fingerprint: string; key: string }>(undefined)
   const path = instancesPath(namespace)
   const submitted = instance.status === 'SUBMITTED'
+  const attachmentIds = instance.attachmentIds ?? []
 
   function apply(next: FormDetail) {
     setInstance(next)
@@ -55,7 +59,7 @@ export default function FormInstanceEditor({ namespace, initialInstance }: {
   }
 
   async function run(action: Operation) {
-    if (pending.current) return
+    if (pending.current || (action === 'submit' && attachments.incomplete)) return
     pending.current = true
     setOperation(action)
     setIssue(undefined)
@@ -70,13 +74,16 @@ export default function FormInstanceEditor({ namespace, initialInstance }: {
         setNotice('草稿已保存。')
       } else {
         const current = dirty ? await save() : instance
-        if (submitAttempt.current?.version !== current.rowVersion) {
-          submitAttempt.current = { version: current.rowVersion, key: crypto.randomUUID() }
+        const uploadTokens = [...attachments.uploadTokens].sort()
+        const fingerprint = JSON.stringify([current.rowVersion, uploadTokens])
+        if (submitAttempt.current?.fingerprint !== fingerprint) {
+          submitAttempt.current = { fingerprint, key: crypto.randomUUID() }
         }
         const { data } = await request<FormDetail>(`${path}/submit`, {
           instanceId: current.id,
           expectedRowVersion: current.rowVersion,
           requestKey: submitAttempt.current.key,
+          uploadTokens,
         })
         apply(requireFormDetail(data))
         setNotice('表单已提交。')
@@ -103,11 +110,14 @@ export default function FormInstanceEditor({ namespace, initialInstance }: {
         {notice && <Alert showIcon type="success" title={notice} />}
         <FormFields instance={instance} draft={draft} issue={issue}
           busy={Boolean(operation)} onSelect={select} onValue={change} />
+        {submitted
+          ? attachmentIds.length > 0 && <ArchivedFormAttachments ids={attachmentIds} />
+          : <DirectFilePicker onChange={setAttachments} disabled={Boolean(operation)} />}
         <Flex wrap gap="small">
           {!submitted && <>
             <Button disabled={Boolean(operation) || !dirty} loading={operation === 'save'}
               onClick={() => void run('save')}>保存草稿</Button>
-            <Button type="primary" disabled={Boolean(operation)} loading={operation === 'submit'}
+            <Button type="primary" disabled={Boolean(operation) || attachments.incomplete} loading={operation === 'submit'}
               onClick={() => void run('submit')}>提交</Button>
           </>}
           {dirty ? (

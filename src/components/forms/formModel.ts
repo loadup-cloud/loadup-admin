@@ -37,6 +37,7 @@ export type FormDetail = {
   rowVersion: number
   selectedItems: string[]
   values: Fields<{ value: FieldValue; origin: Origin }>
+  attachmentIds?: string[]
 }
 
 export type Draft = {

@@ -35,9 +35,11 @@ pnpm run dev
 
 其他业务可复用 `src/components/forms/FormInstanceEditor.tsx`，传入命名空间和后端实例详情。字段身份、控件、选项和锁定规则来自该实例绑定的发布定义。草稿请求按条目和字段 Key 发送用户填写值。
 
+启用 S3 后，设备领用表单的附件会从浏览器直传到临时区。其他业务页面可复用 `src/components/files/DirectFilePicker.tsx`，通过 `onChange` 接收 `uploadTokens` 和 `incomplete`。等附件上传完成后，将 `uploadTokens` 随业务请求提交，由后端归档到该业务的目录。S3 Bucket 的 CORS 需允许 Admin 的来源发起 `PUT` 和预签名请求头。
+
 「表单设计」位于 `/forms/design`。设计权限可查看字段目录、编辑字段组和模板草稿、预览模板。发布权限还可以新增字段版本、发布字段组和模板，以及退役模板。本地设备领用示例使用 `form:asset:design` 和 `form:asset:publish`。在字段组设置控件、分区和顺序，在模板引用已发布的字段组版本。模板发布后可从预览复制发布 ID。
 
-「文件资源」使用 `/api/files`，支持上传、下载、查看详情和业务引用，以及删除无引用文件。普通账号管理自己的文件，超级管理员可按所有者查询。
+「文件资源」使用 `/api/files`，支持上传、下载、查看详情和业务引用，以及删除无引用文件。启用 S3 时，文件先直传到临时区，点击「确认提交」后进入归档队列，归档完成后出现在列表中。普通账号管理自己的文件，超级管理员可按所有者查询。
 
 「导入导出任务」使用 `/api/transfer-tasks`。导入时选取当前账号已上传的源文件，按任务类型和状态查询分页，成功后从文件资源下载结果。超级管理员可按所有者查询。LoadUp Boot 本地环境的示例处理器为 `demo-csv-import` 和 `demo-csv-export`。
 

@@ -16,10 +16,14 @@ type Attachment = {
   error?: string
 }
 
-export default function DirectFilePicker({ onChange, disabled = false, maxFiles = 20 }: {
+export default function DirectFilePicker({
+  onChange, disabled = false, maxFiles = 20, maxBytes = maxFileSize, label = '附件',
+}: {
   onChange: (selection: DirectFileSelection) => void
   disabled?: boolean
   maxFiles?: number
+  maxBytes?: number
+  label?: string
 }) {
   const request = useUpms()
   const input = useRef<HTMLInputElement>(null)
@@ -27,6 +31,8 @@ export default function DirectFilePicker({ onChange, disabled = false, maxFiles 
   const active = useRef(false)
   const [attachments, setAttachments] = useState<Attachment[]>([])
   const [selectionError, setSelectionError] = useState<string>()
+  const limit = Math.min(maxFileSize, maxBytes)
+  const limitLabel = limit === maxFileSize ? '5 GB' : fileSize(limit)
   const uploading = attachments.some((attachment) => attachment.status === 'uploading')
   const notifyChange = useEffectEvent(onChange)
 
@@ -51,7 +57,7 @@ export default function DirectFilePicker({ onChange, disabled = false, maxFiles 
   }
 
   async function upload(attachment: Attachment) {
-    if (!active.current || attachment.file.size > maxFileSize || running.current.has(attachment.id)) return
+    if (!active.current || attachment.file.size > limit || running.current.has(attachment.id)) return
     const controller = new AbortController()
     running.current.set(attachment.id, controller)
     update(attachment.id, { status: 'uploading', error: undefined })
@@ -70,16 +76,16 @@ export default function DirectFilePicker({ onChange, disabled = false, maxFiles 
 
   async function add(files: FileList) {
     if (files.length + attachments.length > maxFiles) {
-      setSelectionError(`最多可添加 ${maxFiles} 个附件，请减少本次选择的文件。`)
+      setSelectionError(`最多可添加 ${maxFiles} 个${label}，请减少本次选择的文件。`)
       return
     }
     setSelectionError(undefined)
     const additions = Array.from(files).map<Attachment>((file) => {
-      const oversized = file.size > maxFileSize
+      const oversized = file.size > limit
       return {
         id: crypto.randomUUID(), file, attempt: { sent: new Set() }, progress: 0,
         status: oversized ? 'failed' : 'uploading',
-        error: oversized ? '单个附件不能超过 5 GB。' : undefined,
+        error: oversized ? `单个${label}不能超过 ${limitLabel}。` : undefined,
       }
     })
     setAttachments((items) => [...items, ...additions])
@@ -93,18 +99,18 @@ export default function DirectFilePicker({ onChange, disabled = false, maxFiles 
   }
 
   return (
-    <Flex vertical gap="small" aria-label="附件上传">
+    <Flex vertical gap="small" aria-label={`${label}上传`}>
       <Flex wrap gap="small" align="center">
-        <Typography.Text strong>附件</Typography.Text>
-        <input ref={input} type="file" multiple hidden aria-label="选择附件"
+        <Typography.Text strong>{label}</Typography.Text>
+        <input ref={input} type="file" multiple={maxFiles > 1} hidden aria-label={`选择${label}`}
           disabled={disabled || uploading || attachments.length >= maxFiles}
           onChange={(event) => {
             if (event.currentTarget.files) void add(event.currentTarget.files)
             event.currentTarget.value = ''
           }} />
         <Button disabled={disabled || uploading || attachments.length >= maxFiles}
-          onClick={() => input.current?.click()}>选择附件</Button>
-        <Typography.Text type="secondary">最多 {maxFiles} 个，单个不超过 5 GB</Typography.Text>
+          onClick={() => input.current?.click()}>选择{label}</Button>
+        <Typography.Text type="secondary">最多 {maxFiles} 个，单个不超过 {limitLabel}</Typography.Text>
       </Flex>
       {selectionError && <Typography.Text type="danger" role="alert">{selectionError}</Typography.Text>}
       {attachments.map((attachment) => (
@@ -115,7 +121,7 @@ export default function DirectFilePicker({ onChange, disabled = false, maxFiles 
             {attachment.status === 'ready' && <Tag color="success">待提交</Tag>}
             {attachment.status === 'uploading' && <Tag color="processing">上传中</Tag>}
             {attachment.status === 'failed' && <Tag color="error">上传失败</Tag>}
-            {attachment.status === 'failed' && attachment.file.size <= maxFileSize && (
+            {attachment.status === 'failed' && attachment.file.size <= limit && (
               <Button size="small" disabled={disabled || uploading}
                 onClick={() => void upload(attachment)}>重试</Button>
             )}

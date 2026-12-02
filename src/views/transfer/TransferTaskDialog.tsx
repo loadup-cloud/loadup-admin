@@ -1,15 +1,17 @@
-import { Alert, Button, Form, Input, Pagination, Select, Space } from 'antd'
+import { Alert, Button, Form, Input, Pagination, Segmented, Select, Space } from 'antd'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMenuAccess } from '../../components/auth/menuAccess'
 import UpmsFormDialog from '../../components/common/UpmsFormDialog'
+import DirectFilePicker, { type DirectFileSelection } from '../../components/files/DirectFilePicker'
 import type { FileResource } from '../../utils/fileResources'
 import { toUpmsPage } from '../../utils/upms'
-import { upmsErrorText, useUpms } from '../../utils/useUpms'
+import { upmsErrorText, useUpms, useUpmsData } from '../../utils/useUpms'
 import { taskKinds, type TransferKind, type TransferTask } from './transferModels'
 
 type SelectedFile = { value: string; label: string }
 type TaskForm = { handlerKey: string; source?: SelectedFile; options?: string }
+type ImportSettings = { directUpload: boolean; maxInputBytes: number }
 
 const sourcePageSize = 10
 
@@ -74,6 +76,37 @@ function parseOptions(text?: string): Record<string, string> | undefined {
   return Object.fromEntries(entries)
 }
 
+function ImportSource({ upload, onChange, disabled }: {
+  upload?: DirectFileSelection
+  onChange: (selection?: DirectFileSelection) => void
+  disabled: boolean
+}) {
+  const { paths } = useMenuAccess()
+  const { data, error, reload } = useUpmsData<ImportSettings>('/transfer-tasks/import-settings', undefined, 'GET')
+  return (
+    <>
+      {data?.directUpload && (
+        <Form.Item label="文件来源">
+          <Segmented<'existing' | 'direct'> aria-label="文件来源" disabled={disabled}
+            value={upload ? 'direct' : 'existing'}
+            options={[{ label: '选择已有文件', value: 'existing' }, { label: '上传新文件', value: 'direct' }]}
+            onChange={(value) => onChange(value === 'direct' ? { uploadTokens: [], incomplete: false } : undefined)} />
+        </Form.Item>
+      )}
+      {error && <Alert type="warning" showIcon title="无法获取直传设置"
+        action={<Button size="small" onClick={reload}>重试</Button>} />}
+      {upload && data
+        ? <Form.Item>
+          <DirectFilePicker maxFiles={1} maxBytes={data.maxInputBytes} label="源文件" disabled={disabled} onChange={onChange} />
+        </Form.Item>
+        : <Form.Item name="source" label="源文件" rules={[{ required: true, message: '请选择源文件' }]}
+          extra={paths.has('/files') && <>文件可先在<Link to="/files">文件资源</Link>中上传。</>}>
+          <SourceFileSelect />
+        </Form.Item>}
+    </>
+  )
+}
+
 export default function TransferTaskDialog({ kind, onClose, onSubmitted }: {
   kind: TransferKind
   onClose: () => void
@@ -81,29 +114,34 @@ export default function TransferTaskDialog({ kind, onClose, onSubmitted }: {
 }) {
   const request = useUpms()
   const importing = kind === 'IMPORT'
-  const { paths } = useMenuAccess()
+  const [upload, setUpload] = useState<DirectFileSelection>()
+  const [sending, setSending] = useState(false)
+  const uploadToken = upload?.uploadTokens[0]
+  const uploadIncomplete = Boolean(upload && (!uploadToken || upload.incomplete))
 
   async function submit(values: TaskForm) {
-    const { data } = await request<TransferTask>(importing ? '/transfer-tasks/imports' : '/transfer-tasks/exports', {
-      handlerKey: values.handlerKey.trim(),
-      sourceFileId: importing ? values.source?.value : undefined,
-      options: parseOptions(values.options),
-    })
-    if (!data?.id) throw new Error('未收到任务编号，请刷新列表确认任务是否已提交。')
-    onSubmitted(data)
+    setSending(true)
+    try {
+      const source = upload ? { sourceUploadToken: uploadToken } : { sourceFileId: values.source?.value }
+      const { data } = await request<TransferTask>(importing ? '/transfer-tasks/imports' : '/transfer-tasks/exports', {
+        handlerKey: values.handlerKey.trim(),
+        ...(importing && source),
+        options: parseOptions(values.options),
+      })
+      if (!data?.id) throw new Error('未收到任务编号，请刷新列表确认任务是否已提交。')
+      onSubmitted(data)
+    } finally {
+      setSending(false)
+    }
   }
 
   return (
-    <UpmsFormDialog<TaskForm> title={`提交${taskKinds[kind]}任务`} okText="提交任务" onSave={submit} onClose={onClose}>
+    <UpmsFormDialog<TaskForm> title={`提交${taskKinds[kind]}任务`} okText="提交任务"
+      submitDisabled={uploadIncomplete} onSave={submit} onClose={onClose}>
       <Form.Item name="handlerKey" label="处理器标识" rules={[{ required: true, whitespace: true, message: '请输入处理器标识' }]}>
         <Input maxLength={64} placeholder={`本地示例：demo-csv-${importing ? 'import' : 'export'}`} />
       </Form.Item>
-      {importing && (
-        <Form.Item name="source" label="源文件" rules={[{ required: true, message: '请选择源文件' }]}
-          extra={paths.has('/files') && <>文件可先在<Link to="/files">文件资源</Link>中上传。</>}>
-          <SourceFileSelect />
-        </Form.Item>
-      )}
+      {importing && <ImportSource upload={upload} onChange={setUpload} disabled={sending} />}
       <Form.Item name="options" label="任务参数" extra="选填，格式为 JSON 对象，值为字符串。" rules={[{
         validator: async (_, value?: string) => { parseOptions(value) },
       }]}>

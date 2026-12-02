@@ -28,7 +28,9 @@ export default function TransferTaskDetails({ initialTask, onUpdated, onDownload
         setTask(data)
         if (data.status !== lastStatus) onUpdated()
         lastStatus = data.status
-        if (data.status === 'QUEUED' || data.status === 'RUNNING') timer = window.setTimeout(refresh, 3000)
+        if (data.status === 'WAITING_SOURCE' || data.status === 'QUEUED' || data.status === 'RUNNING') {
+          timer = window.setTimeout(refresh, 3000)
+        }
       } catch (failure) {
         if (active) setError(upmsErrorText(failure))
       }

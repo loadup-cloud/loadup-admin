@@ -3,20 +3,21 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { upmsErrorText } from '../../utils/useUpms'
 
-export default function UpmsFormDialog<T extends object>({ title, okText = '保存', initialValues, onSave, onClose, children }: {
+export default function UpmsFormDialog<T extends object>({ title, okText = '保存', initialValues, onSave, onClose, children, submitDisabled }: {
   title: string
   okText?: string
   initialValues?: Partial<T>
   onSave: (values: T) => Promise<void>
   onClose: () => void
   children: ReactNode
+  submitDisabled?: boolean
 }) {
   const [form] = Form.useForm<T>()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
 
   async function submit(values: T) {
-    if (pending) return
+    if (pending || submitDisabled) return
     setPending(true)
     setError('')
     try {
@@ -37,6 +38,7 @@ export default function UpmsFormDialog<T extends object>({ title, okText = '保�
       confirmLoading={pending}
       closable={!pending}
       keyboard={!pending}
+      okButtonProps={{ disabled: submitDisabled }}
       mask={{ closable: false }}
       cancelButtonProps={{ disabled: pending }}
       onOk={() => form.submit()}

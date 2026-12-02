@@ -1,6 +1,7 @@
 export const taskKinds = { IMPORT: '导入', EXPORT: '导出' }
 
 export const taskStatuses = {
+  WAITING_SOURCE: { text: '等待源文件归档', status: 'Processing', color: 'processing' },
   QUEUED: { text: '排队中', status: 'Default', color: 'default' },
   RUNNING: { text: '运行中', status: 'Processing', color: 'processing' },
   SUCCEEDED: { text: '已成功', status: 'Success', color: 'success' },

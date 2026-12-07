@@ -34,6 +34,10 @@ function DirectUploadDialog({ onUploaded, onClose }: UploadResult) {
         if (!active) return
         if (state === 'ARCHIVED') {
           finish()
+        } else if (state === 'ARCHIVE_FAILED') {
+          setQueuedToken(undefined)
+          setSelection({ uploadTokens: [], incomplete: false })
+          setError('源文件无法归档，请重新上传。')
         } else if (state === 'QUEUED') {
           timer = setTimeout(() => void refresh(), 3000)
         } else {

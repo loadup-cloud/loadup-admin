@@ -107,7 +107,8 @@ function ImportSource({ upload, onChange, disabled }: {
   )
 }
 
-export default function TransferTaskDialog({ kind, onClose, onSubmitted }: {
+export default function TransferTaskDialog({ kind, retryTaskId, onClose, onSubmitted }: {
+  retryTaskId?: string
   kind: TransferKind
   onClose: () => void
   onSubmitted: (task: TransferTask) => void
@@ -123,16 +124,27 @@ export default function TransferTaskDialog({ kind, onClose, onSubmitted }: {
     setSending(true)
     try {
       const source = upload ? { sourceUploadToken: uploadToken } : { sourceFileId: values.source?.value }
-      const { data } = await request<TransferTask>(importing ? '/transfer-tasks/imports' : '/transfer-tasks/exports', {
-        handlerKey: values.handlerKey.trim(),
-        ...(importing && source),
-        options: parseOptions(values.options),
-      })
+      const { data } = retryTaskId
+        ? await request<TransferTask>('/transfer-tasks/retry', { id: retryTaskId, ...source })
+        : await request<TransferTask>(importing ? '/transfer-tasks/imports' : '/transfer-tasks/exports', {
+          handlerKey: values.handlerKey.trim(),
+          ...(importing && source),
+          options: parseOptions(values.options),
+        })
       if (!data?.id) throw new Error('未收到任务编号，请刷新列表确认任务是否已提交。')
       onSubmitted(data)
     } finally {
       setSending(false)
     }
+  }
+
+  if (retryTaskId) {
+    return (
+      <UpmsFormDialog<TaskForm> title="更换源文件" okText="重试导入"
+        submitDisabled={uploadIncomplete} onSave={submit} onClose={onClose}>
+        <ImportSource upload={upload} onChange={setUpload} disabled={sending} />
+      </UpmsFormDialog>
+    )
   }
 
   return (

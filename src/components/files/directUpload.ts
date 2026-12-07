@@ -4,7 +4,7 @@ import type { useUpms } from '../../utils/useUpms'
 type Request = ReturnType<typeof useUpms>
 type UploadSession = { token: string; partSize: number; partCount: number; expiresAt: string }
 type UploadGrant = { url: string; headers: Record<string, string> }
-export type UploadStatus = 'OPEN' | 'READY' | 'QUEUED' | 'ARCHIVED' | 'EXPIRED'
+export type UploadStatus = 'OPEN' | 'READY' | 'QUEUED' | 'ARCHIVED' | 'ARCHIVE_FAILED' | 'EXPIRED'
 
 export type UploadAttempt = {
   session?: UploadSession

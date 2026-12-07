@@ -1,7 +1,9 @@
 import { Alert, Button, Descriptions, Skeleton, Space, Tag, Typography } from 'antd'
 import { useEffect, useState } from 'react'
+import useUserStore from '../../store/user'
 import { fileDate } from '../../utils/fileResources'
 import { upmsErrorText, useUpms } from '../../utils/useUpms'
+import TransferTaskDialog from './TransferTaskDialog'
 import { taskKinds, taskStatuses, type TransferTask } from './transferModels'
 
 export default function TransferTaskDetails({ initialTask, onUpdated, onDownload, downloading }: {
@@ -11,8 +13,10 @@ export default function TransferTaskDetails({ initialTask, onUpdated, onDownload
   downloading: boolean
 }) {
   const request = useUpms()
+  const userId = useUserStore((state) => state.session?.userId)
   const [task, setTask] = useState<TransferTask>()
   const [error, setError] = useState('')
+  const [replacingSource, setReplacingSource] = useState(false)
   const [revision, setRevision] = useState(0)
 
   useEffect(() => {
@@ -71,6 +75,17 @@ export default function TransferTaskDetails({ initialTask, onUpdated, onDownload
           ...(task.errorMessage ? [{ key: 'error', label: '失败原因', children: task.errorMessage }] : []),
         ]} />
       ) : !error && <Skeleton active />}
+      {task?.status === 'SOURCE_FAILED' && task.ownerId === userId && (
+        <Button onClick={() => setReplacingSource(true)}>更换源文件并重试</Button>
+      )}
+      {task && replacingSource && (
+        <TransferTaskDialog kind="IMPORT" retryTaskId={task.id} onClose={() => setReplacingSource(false)}
+          onSubmitted={(updated) => {
+            setTask(updated)
+            setRevision((value) => value + 1)
+            onUpdated()
+          }} />
+      )}
     </Space>
   )
 }

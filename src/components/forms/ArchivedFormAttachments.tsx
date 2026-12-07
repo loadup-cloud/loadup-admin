@@ -52,9 +52,9 @@ export default function ArchivedFormAttachments({ ids }: { ids: string[] }) {
         return (
           <Flex wrap align="center" gap="small" key={id}>
             <Typography.Text style={{ overflowWrap: 'anywhere' }}>{entry?.filename ?? id}</Typography.Text>
-            <Tag color={entry?.state === 'ARCHIVED' ? 'success' : entry?.error ? 'error' : 'processing'}>
+            <Tag color={entry?.state === 'ARCHIVED' ? 'success' : entry?.error || entry?.state === 'ARCHIVE_FAILED' ? 'error' : 'processing'}>
               {entry?.state === 'ARCHIVED' ? '已归档' : entry?.error ? '暂时无法查询'
-                : entry?.state === 'QUEUED' ? '待归档' : '查询中'}
+                : entry?.state === 'ARCHIVE_FAILED' ? '归档失败' : entry?.state === 'QUEUED' ? '待归档' : '查询中'}
             </Tag>
             {entry?.state === 'ARCHIVED' && (
               <Button type="link" onClick={() => {

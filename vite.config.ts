@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '127.0.0.1',
       proxy: {
-        '/api': { target: env.LOADUP_API_TARGET || 'http://127.0.0.1:8080', changeOrigin: true },
+        '/api': { target: env.LOADUP_API_TARGET || 'http://127.0.0.1:8080', changeOrigin: true, secure: false },
       },
     },
     build: {

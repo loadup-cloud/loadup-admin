@@ -64,6 +64,10 @@ pnpm run dev
 
 ## 发布
 
+部署 Pay Admin 时，由同级 `loadup-pay` 的发布脚本构建本仓库，并将 `dist/` 打包到 Pay Admin JAR。前端在启动请求中从同源 `/admin-config.json` 取得部署代码。 [Pay Admin 部署](../loadup-pay/loadup-pay-admin/README.md#admin-前端部署)
+
+单独托管前端时可按下列步骤构建。
+
 ```sh
 pnpm install --frozen-lockfile
 pnpm run lint

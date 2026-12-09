@@ -95,9 +95,25 @@ const errorMessages: Record<string, string> = {
 
 type FetchOptions = NonNullable<Parameters<typeof fetch>[1]>
 
+let deploymentCode: Promise<string> | undefined
+
+function resolveDeploymentCode() {
+  const standaloneCode = import.meta.env.VITE_LOADUP_TENANT_CODE || 'local'
+  if (import.meta.env.DEV) return Promise.resolve(standaloneCode)
+
+  deploymentCode ??= fetch('/admin-config.json', { cache: 'no-store' })
+    .then(async (response) => {
+      if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return standaloneCode
+      const config: { deploymentCode?: unknown } = await response.json()
+      return typeof config.deploymentCode === 'string' && config.deploymentCode ? config.deploymentCode : standaloneCode
+    })
+    .catch(() => standaloneCode)
+  return deploymentCode
+}
+
 async function fetchApi(path: string, init: FetchOptions, accessToken?: string) {
   const headers = new Headers(init.headers)
-  headers.set('X-Tenant-Code', import.meta.env.VITE_LOADUP_TENANT_CODE || 'local')
+  headers.set('X-Tenant-Code', await resolveDeploymentCode())
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`)
 
   try {

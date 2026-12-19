@@ -4,7 +4,7 @@ import { UserOutlined, LockOutlined } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
 import AccountHome from '../../../components/auth/AccountHome'
 import useUserStore from '../../../store/user'
-import { login as loginToUpms, type LoginCredentials } from '../../../utils/upms'
+import { login as loginToUpms, passwordResetEnabled, type LoginCredentials } from '../../../utils/upms'
 
 const { Title, Text } = Typography
 
@@ -118,7 +118,7 @@ const LoginPage: React.FC = () => {
                 登录
               </Button>
             </Form.Item>
-            <Link to="/auth/password-reset">忘记密码？</Link>
+            {passwordResetEnabled && <Link to="/auth/password-reset">忘记密码？</Link>}
           </Form>
 
         </Space>

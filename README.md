@@ -66,6 +66,8 @@ pnpm run dev
 
 部署 Pay Admin 时，由同级 `loadup-pay` 的发布脚本构建本仓库，并将 `dist/` 打包到 Pay Admin JAR。前端在启动请求中从同源 `/admin-config.json` 取得部署代码。 [Pay Admin 部署](../loadup-pay/loadup-pay-admin/README.md#admin-前端部署)
 
+独立部署默认显示「忘记密码」。宿主未提供匿名密码策略和邮箱重置接口时，在启动 Vite 或构建前设置 `VITE_LOADUP_PASSWORD_RESET=false`。Pay 发布脚本自动设置该值。关闭后直达 `/auth/password-reset` 会跳回登录页，接口授权仍由后端控制。
+
 单独托管前端时可按下列步骤构建。
 
 ```sh

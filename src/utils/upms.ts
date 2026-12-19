@@ -93,6 +93,8 @@ const errorMessages: Record<string, string> = {
   DEPLOYMENT_CODE_MISMATCH: '部署代码与当前 UPMS 实例不匹配。',
 }
 
+export const passwordResetEnabled = import.meta.env.VITE_LOADUP_PASSWORD_RESET !== 'false'
+
 type FetchOptions = NonNullable<Parameters<typeof fetch>[1]>
 
 let deploymentCode: Promise<string> | undefined

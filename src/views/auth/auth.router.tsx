@@ -1,4 +1,6 @@
 import { lazy } from 'react'
+import { Navigate } from 'react-router-dom'
+import { passwordResetEnabled } from '../../utils/upms'
 import { LoginOutlined } from '@ant-design/icons'
 import type { AdminRouterItem } from '../../router'
 import LazyRoute from '../../components/common/LazyRoute'
@@ -9,7 +11,9 @@ const PasswordResetPage = lazy(() => import('./password-reset'))
 const authRoutes: AdminRouterItem[] = [
   {
     path: 'auth/password-reset',
-    element: <LazyRoute><PasswordResetPage /></LazyRoute>,
+    element: passwordResetEnabled
+      ? <LazyRoute><PasswordResetPage /></LazyRoute>
+      : <Navigate to="/auth/login" replace />,
   },
   {
     path: 'auth/login',

@@ -1,4 +1,4 @@
-import { Col, Form, Input, Row, Select, TreeSelect } from 'antd'
+import { Checkbox, Col, Flex, Form, Input, Row, Select, TreeSelect, type InputProps } from 'antd'
 import UpmsFormDialog from '../../components/common/UpmsFormDialog'
 import type { UpmsUser } from '../../utils/upms'
 import { enabledOptions, type Department, type Role } from '../../utils/upmsModels'
@@ -27,6 +27,34 @@ type UserFields = {
   email?: string
   mobile?: string
   remark?: string
+}
+
+type SensitiveInputProps = Omit<InputProps, 'value' | 'onChange'> & {
+  clearLabel?: string
+  value?: string
+  onChange?: (value?: string) => void
+}
+
+function SensitiveInput({ clearLabel, value, onChange, ...props }: SensitiveInputProps) {
+  // Only the explicit checkbox emits an empty string. Erasing typed text keeps the stored value.
+  const clearing = value === ''
+  return (
+    <Flex vertical gap={4}>
+      <Input {...props} value={value ?? ''} disabled={clearing}
+        placeholder={clearing ? '保存后清空' : props.placeholder}
+        onChange={(event) => onChange?.(event.target.value || undefined)} />
+      {clearLabel && (
+        <Checkbox checked={clearing} disabled={Boolean(value?.trim())}
+          onChange={(event) => onChange?.(event.target.checked ? '' : undefined)}>
+          {clearLabel}
+        </Checkbox>
+      )}
+    </Flex>
+  )
+}
+
+function profileValue(value?: string) {
+  return value === '' ? '' : value?.trim() || undefined
 }
 
 type DepartmentOption = { value: string; title: string; disabled: boolean; children: DepartmentOption[] }
@@ -66,8 +94,9 @@ export default function UserEditor({ data, onClose, onSaved }: {
     ...enabledRoles.map(({ id, roleName, roleCode }) => ({ value: id, label: `${roleName}（${roleCode}）` })),
     ...unavailableRoles.map(({ id, roleName, roleCode }) => ({ value: id, label: `${roleName || roleCode}（不可分配）` })),
   ]
-  const statusOptions = user?.status === 2
-    ? [...enabledOptions, { label: '锁定', value: 2, disabled: true }]
+  const temporarilyLocked = user?.status === 2
+  const statusOptions = temporarilyLocked
+    ? [{ label: '保持锁定', value: 2 }, ...enabledOptions.filter(({ value }) => value === 0)]
     : enabledOptions
 
   async function save(fields: UserFields) {
@@ -79,9 +108,9 @@ export default function UserEditor({ data, onClose, onSaved }: {
     const profile = {
       nickname: fields.nickname.trim(),
       deptId: fields.deptId,
-      realName: fields.realName?.trim() || undefined,
-      email: fields.email?.trim() || undefined,
-      mobile: fields.mobile?.trim() || undefined,
+      realName: profileValue(fields.realName),
+      email: profileValue(fields.email),
+      mobile: profileValue(fields.mobile),
       remark: fields.remark?.trim(),
     }
     if (user) {
@@ -155,7 +184,8 @@ export default function UserEditor({ data, onClose, onSaved }: {
           </Form.Item>
         </Col>
         <Col xs={24} sm={12}>
-          <Form.Item name="status" label="账号状态" rules={[{ required: true }]}>
+          <Form.Item name="status" label="账号状态" rules={[{ required: true }]}
+            extra={temporarilyLocked ? '如需提前解除临时锁定，请在用户列表中选择“解锁”。' : undefined}>
             <Select options={statusOptions} />
           </Form.Item>
         </Col>
@@ -164,19 +194,19 @@ export default function UserEditor({ data, onClose, onSaved }: {
         <Select aria-label="角色" mode="multiple" showSearch={{ optionFilterProp: 'label' }} allowClear options={roles} />
       </Form.Item>
       <Form.Item name="realName" label="真实姓名" extra={user?.realName ? `当前：${user.realName}` : undefined}>
-        <Input maxLength={50} placeholder={keepExisting} />
+        <SensitiveInput maxLength={50} placeholder={keepExisting} clearLabel={user?.realName ? '清空真实姓名' : undefined} />
       </Form.Item>
       <Row gutter={12}>
         <Col xs={24} sm={12}>
           <Form.Item name="email" label="邮箱" extra={user?.email ? `当前：${user.email}` : undefined}
             rules={[{ type: 'email', transform: (value: string) => value?.trim() }]}>
-            <Input maxLength={100} placeholder={keepExisting} />
+            <SensitiveInput maxLength={100} placeholder={keepExisting} clearLabel={user?.email ? '清空邮箱' : undefined} />
           </Form.Item>
         </Col>
         <Col xs={24} sm={12}>
           <Form.Item name="mobile" label="手机号" extra={user?.mobile ? `当前：${user.mobile}` : undefined}
             rules={[{ pattern: /^1[3-9]\d{9}$/, transform: (value: string) => value?.trim(), message: '请输入有效的手机号' }]}>
-            <Input maxLength={11} placeholder={keepExisting} />
+            <SensitiveInput maxLength={11} placeholder={keepExisting} clearLabel={user?.mobile ? '清空手机号' : undefined} />
           </Form.Item>
         </Col>
       </Row>

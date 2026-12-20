@@ -28,7 +28,12 @@ export default function DepartmentsPage() {
   async function save(values: DepartmentFields) {
     const { deptCode, parentId, ...fields } = values
     if (editing) {
-      await request('/upms/department/update', { ...fields, id: editing.id })
+      await request('/upms/department/update', {
+        ...fields,
+        id: editing.id,
+        mobile: (fields.mobile ?? '') === (editing.mobile ?? '') ? undefined : fields.mobile ?? '',
+        email: (fields.email ?? '') === (editing.email ?? '') ? undefined : fields.email ?? '',
+      })
     } else {
       await request('/upms/department/create', {
         ...fields, deptCode, parentId: parentId === '0' ? null : parentId,

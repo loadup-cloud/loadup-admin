@@ -64,6 +64,8 @@ export default function RoleUsersDialog({ role, onClose }: { role: Role; onClose
               key: 'membership',
               render: (_, row) => {
                 const assigned = row.roles?.some(({ id }) => id === role.id) ?? false
+                if (!assigned && role.status !== 1) return '角色未启用'
+                if (!assigned && row.status !== 1) return '账号未启用或已锁定'
                 const label = assigned ? '移除角色' : '分配角色'
                 return (
                   <Popconfirm title={`为 ${row.username} ${label}？`} onConfirm={() => changeMembership(row.id, assigned)}>

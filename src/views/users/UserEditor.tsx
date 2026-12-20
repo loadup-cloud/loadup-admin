@@ -102,8 +102,12 @@ export default function UserEditor({ data, onClose, onSaved }: {
   async function save(fields: UserFields) {
     const roleIds = fields.roleIds ?? []
     const rolesChanged = roleIds.length !== currentRoleIds.size || roleIds.some((id) => !currentRoleIds.has(id))
-    if (rolesChanged && roleIds.some((id) => !enabledRoleIds.has(id))) {
-      throw new Error('保存角色变更前，请移除所选的不可分配角色。')
+    const added = roleIds.filter((id) => !currentRoleIds.has(id))
+    if (added.length && fields.status !== 1) {
+      throw new Error('停用或锁定的账号不能新增角色，请先恢复账号或移除新增角色。')
+    }
+    if (added.some((id) => !enabledRoleIds.has(id))) {
+      throw new Error('只能新增已启用的角色。')
     }
     const profile = {
       nickname: fields.nickname.trim(),
@@ -121,6 +125,7 @@ export default function UserEditor({ data, onClose, onSaved }: {
         deptId: fields.deptId === user.deptId ? undefined : fields.deptId,
         status: fields.status === user.status ? undefined : fields.status,
         roleIds: rolesChanged ? roleIds : undefined,
+        expectedRoleIds: rolesChanged ? [...currentRoleIds] : undefined,
         remark: fields.remark === (user.remark ?? '') ? undefined : profile.remark,
       })
     } else {
@@ -190,8 +195,18 @@ export default function UserEditor({ data, onClose, onSaved }: {
           </Form.Item>
         </Col>
       </Row>
-      <Form.Item name="roleIds" label="角色" extra={unavailableRoles.length > 0 ? '可保留既有角色。变更角色时，请移除不可分配的角色。' : undefined}>
-        <Select aria-label="角色" mode="multiple" showSearch={{ optionFilterProp: 'label' }} allowClear options={roles} />
+      <Form.Item noStyle shouldUpdate={(before, after) => before.status !== after.status}>
+        {({ getFieldValue }) => {
+          const active = getFieldValue('status') === 1
+          const hint = !active ? '账号停用或锁定时只能保留或移除已有角色。'
+            : unavailableRoles.length ? '不可分配的已有角色可保留或移除。' : undefined
+          return (
+            <Form.Item name="roleIds" label="角色" extra={hint}>
+              <Select aria-label="角色" mode="multiple" showSearch={{ optionFilterProp: 'label' }} allowClear
+                options={active ? roles : roles.filter(({ value }) => currentRoleIds.has(value))} />
+            </Form.Item>
+          )
+        }}
       </Form.Item>
       <Form.Item name="realName" label="真实姓名" extra={user?.realName ? `当前：${user.realName}` : undefined}>
         <SensitiveInput maxLength={50} placeholder={keepExisting} clearLabel={user?.realName ? '清空真实姓名' : undefined} />

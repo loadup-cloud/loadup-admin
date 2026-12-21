@@ -22,6 +22,23 @@ type PermissionFields = {
   remark: string
 }
 
+function initialFields(editing: Permission | null) {
+  return {
+    permissionName: editing?.permissionName,
+    permissionCode: editing?.permissionCode,
+    permissionType: editing?.permissionType ?? 3,
+    parentId: editing?.parentId ?? '0',
+    resourcePath: editing?.resourcePath ?? '',
+    httpMethod: editing?.httpMethod ?? '',
+    icon: editing?.icon ?? '',
+    componentPath: editing?.componentPath ?? '',
+    sortOrder: editing?.sortOrder ?? 0,
+    status: editing?.status ?? 1,
+    visible: editing?.visible ?? true,
+    remark: editing?.remark ?? '',
+  }
+}
+
 export default function PermissionsPage() {
   const tree = useUpmsData<Permission[]>('/upms/permission/tree')
   const request = useUpms()
@@ -33,7 +50,9 @@ export default function PermissionsPage() {
   async function save(values: PermissionFields) {
     const { permissionCode, ...fields } = values
     if (editing) {
-      await request('/upms/permission/update', { ...fields, id: editing.id })
+      const original = initialFields(editing)
+      const changes = Object.entries(fields).filter(([key, value]) => value !== original[key as keyof typeof fields])
+      await request('/upms/permission/update', { id: editing.id, ...Object.fromEntries(changes) })
     } else {
       await request('/upms/permission/create', { ...fields, permissionCode })
     }
@@ -88,20 +107,7 @@ export default function PermissionsPage() {
       {editing !== undefined && (
         <UpmsFormDialog<PermissionFields>
           title={editing ? '编辑权限' : '新建权限'}
-          initialValues={{
-            permissionName: editing?.permissionName,
-            permissionCode: editing?.permissionCode,
-            permissionType: editing?.permissionType ?? 3,
-            parentId: editing?.parentId ?? '0',
-            resourcePath: editing?.resourcePath ?? '',
-            httpMethod: editing?.httpMethod ?? '',
-            icon: editing?.icon ?? '',
-            componentPath: editing?.componentPath ?? '',
-            sortOrder: editing?.sortOrder ?? 0,
-            status: editing?.status ?? 1,
-            visible: editing?.visible ?? true,
-            remark: editing?.remark ?? '',
-          }}
+          initialValues={initialFields(editing)}
           onSave={save}
           onClose={() => setEditing(undefined)}
         >

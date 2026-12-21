@@ -52,7 +52,27 @@ export default function RolesPage() {
     const { roleCode, departmentIds, ...fields } = values
     const customDepartments = fields.dataScope === 2 ? departmentIds ?? [] : undefined
     if (editing) {
-      await request('/upms/role/update', { ...fields, departmentIds: customDepartments, id: editing.id })
+      const original = new Set(editing.departmentIds ?? [])
+      const scopeChanged = fields.dataScope !== editing.dataScope
+      const departmentsChanged = customDepartments !== undefined &&
+        (customDepartments.length !== original.size || customDepartments.some((id) => !original.has(id)))
+      const statusChanged = fields.status !== editing.status
+      if (fields.status !== 1 && customDepartments?.some((id) => !original.has(id))) {
+        throw new Error('停用角色只能保留或移除已有授权部门。')
+      }
+      await request('/upms/role/update', {
+        id: editing.id,
+        roleName: fields.roleName === editing.roleName ? undefined : fields.roleName,
+        parentId: fields.parentId === editing.parentId ? undefined : fields.parentId,
+        sortOrder: fields.sortOrder === editing.sortOrder ? undefined : fields.sortOrder,
+        remark: fields.remark === (editing.remark ?? '') ? undefined : fields.remark,
+        status: statusChanged ? fields.status : undefined,
+        expectedStatus: statusChanged ? editing.status : undefined,
+        dataScope: scopeChanged ? fields.dataScope : undefined,
+        departmentIds: scopeChanged || departmentsChanged ? customDepartments : undefined,
+        expectedDataScope: scopeChanged || departmentsChanged ? editing.dataScope : undefined,
+        expectedDepartmentIds: scopeChanged || departmentsChanged ? [...original] : undefined,
+      })
     } else {
       await request('/upms/role/create', { ...fields, departmentIds: customDepartments, roleCode })
     }
@@ -175,7 +195,13 @@ export default function RolesPage() {
           initialValues={{ permissionIds: grant.role.permissions?.map(({ id }) => id) ?? [] }}
           onClose={() => setGrant(undefined)}
           onSave={async ({ permissionIds }) => {
-            await request('/upms/role/update', { id: grant.role.id, permissionIds: permissionIds ?? [] })
+            const original = new Set(grant.role.permissions?.map(({ id }) => id) ?? [])
+            if (grant.role.status !== 1 && permissionIds?.some((id) => !original.has(id))) {
+              throw new Error('停用角色只能保留或移除已有权限。')
+            }
+            await request('/upms/role/update', {
+              id: grant.role.id, permissionIds: permissionIds ?? [], expectedPermissionIds: [...original],
+            })
             void table.current?.reload()
             void message.success('角色权限已保存')
           }}

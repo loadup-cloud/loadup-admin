@@ -13,7 +13,7 @@ import UserEditor, { type UserEditorData } from './UserEditor'
 const statusLabels = {
   0: { status: 'default', text: '停用' },
   1: { status: 'success', text: '启用' },
-  2: { status: 'error', text: '锁定' },
+  2: { status: 'error', text: '临时锁定' },
 } as const
 
 const actionLabels = { lock: '锁定', unlock: '解锁', delete: '删除' }
@@ -166,11 +166,17 @@ function UserTable({ session, onSessionExpired }: {
       title: '账号状态',
       dataIndex: 'status',
       search: false,
-      width: 111,
-      tooltip: 'UPMS 返回的账号状态。手动锁定和解锁以操作反馈为准。',
+      width: 158,
+      tooltip: '手动锁定与启停状态独立，解锁不会启用停用账号。',
       render: (_, user) => {
         const status = statusLabels[user.status as keyof typeof statusLabels]
-        return status ? <Badge {...status} /> : '—'
+        return (
+          <Space size={6} wrap title={user.lockedTime?.replace('T', ' ').slice(0, 19)}>
+            {status ? <Badge {...status} /> : '—'}
+            {user.status !== 2 && user.accountNonLocked === false && <Tag color="red">手动锁定</Tag>}
+            {user.status !== 2 && user.accountNonLocked == null && <Tag>锁定未知</Tag>}
+          </Space>
+        )
       },
     },
     {
@@ -188,8 +194,8 @@ function UserTable({ session, onSessionExpired }: {
         <Space size={4}>
           <Button type="link" size="small" aria-label={`编辑 ${user.username}`} loading={openingEditor?.id === user.id}
             disabled={Boolean(openingEditor) && openingEditor?.id !== user.id} onClick={() => void openEditor(user.id)}>编辑</Button>
-          <Button type="link" size="small" aria-label={`锁定 ${user.username}`} icon={<LockOutlined />} onClick={() => chooseAction('lock', user)}>锁定</Button>
-          <Button type="link" size="small" aria-label={`解锁 ${user.username}`} icon={<UnlockOutlined />} onClick={() => chooseAction('unlock', user)}>解锁</Button>
+          <Button type="link" size="small" aria-label={`锁定 ${user.username}`} disabled={user.accountNonLocked === false && user.status !== 2} icon={<LockOutlined />} onClick={() => chooseAction('lock', user)}>锁定</Button>
+          <Button type="link" size="small" aria-label={`解锁 ${user.username}`} disabled={user.accountNonLocked === true && user.status !== 2} icon={<UnlockOutlined />} onClick={() => chooseAction('unlock', user)}>解锁</Button>
           <Button type="link" size="small" danger aria-label={`删除 ${user.username}`} onClick={() => chooseAction('delete', user)}>删除</Button>
         </Space>
       ),

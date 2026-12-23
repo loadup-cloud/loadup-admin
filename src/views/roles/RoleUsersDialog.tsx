@@ -1,7 +1,7 @@
 import { Alert, App, Button, Input, Modal, Popconfirm, Space, Table } from 'antd'
 import { useState } from 'react'
 import type { UpmsUser } from '../../utils/upms'
-import { toUpmsPage } from '../../utils/upms'
+import { canAddUserRole, toUpmsPage } from '../../utils/upms'
 import type { Role } from '../../utils/upmsModels'
 import { upmsErrorText, useUpms } from '../../utils/useUpms'
 
@@ -65,7 +65,7 @@ export default function RoleUsersDialog({ role, onClose }: { role: Role; onClose
               render: (_, row) => {
                 const assigned = row.roles?.some(({ id }) => id === role.id) ?? false
                 if (!assigned && role.status !== 1) return '角色未启用'
-                if (!assigned && row.status !== 1) return '账号未启用或已锁定'
+                if (!assigned && !canAddUserRole(row)) return row.accountNonLocked == null ? '锁定状态未知' : '账号未启用或已锁定'
                 const label = assigned ? '移除角色' : '分配角色'
                 return (
                   <Popconfirm title={`为 ${row.username} ${label}？`} onConfirm={() => changeMembership(row.id, assigned)}>

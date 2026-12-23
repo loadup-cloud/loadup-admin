@@ -23,8 +23,14 @@ export type UpmsUser = {
   email?: string | null
   mobile?: string | null
   status?: number | null
+  accountNonLocked?: boolean | null
+  lockedTime?: string | null
   roles?: { id: string; roleName: string; roleCode: string }[] | null
   lastLoginTime?: string | null
+}
+
+export function canAddUserRole(user: UpmsUser | undefined, status = user?.status) {
+  return status === 1 && (!user || (user.status !== 2 && user.accountNonLocked === true))
 }
 
 export type PasswordCharacterClass = 'UPPERCASE' | 'LOWERCASE' | 'DIGIT' | 'SYMBOL'

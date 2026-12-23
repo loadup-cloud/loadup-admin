@@ -1,6 +1,6 @@
 import { Checkbox, Col, Flex, Form, Input, Row, Select, TreeSelect, type InputProps } from 'antd'
 import UpmsFormDialog from '../../components/common/UpmsFormDialog'
-import type { UpmsUser } from '../../utils/upms'
+import { canAddUserRole, type UpmsUser } from '../../utils/upms'
 import { enabledOptions, type Department, type Role } from '../../utils/upmsModels'
 import { useUpms } from '../../utils/useUpms'
 
@@ -95,6 +95,9 @@ export default function UserEditor({ data, onClose, onSaved }: {
     ...unavailableRoles.map(({ id, roleName, roleCode }) => ({ value: id, label: `${roleName || roleCode}（不可分配）` })),
   ]
   const temporarilyLocked = user?.status === 2
+  const lockHint = temporarilyLocked ? '如需提前解除临时锁定，请在用户列表中选择“解锁”。'
+    : user?.accountNonLocked === false ? '账号已手动锁定。修改启停状态不会解锁，请在用户列表中解锁。'
+      : user && user.accountNonLocked !== true ? '无法确认锁定状态，暂不能新增角色。' : undefined
   const statusOptions = temporarilyLocked
     ? [{ label: '保持锁定', value: 2 }, ...enabledOptions.filter(({ value }) => value === 0)]
     : enabledOptions
@@ -103,7 +106,7 @@ export default function UserEditor({ data, onClose, onSaved }: {
     const roleIds = fields.roleIds ?? []
     const rolesChanged = roleIds.length !== currentRoleIds.size || roleIds.some((id) => !currentRoleIds.has(id))
     const added = roleIds.filter((id) => !currentRoleIds.has(id))
-    if (added.length && fields.status !== 1) {
+    if (added.length && !canAddUserRole(user, fields.status)) {
       throw new Error('停用或锁定的账号不能新增角色，请先恢复账号或移除新增角色。')
     }
     if (added.some((id) => !enabledRoleIds.has(id))) {
@@ -190,14 +193,14 @@ export default function UserEditor({ data, onClose, onSaved }: {
         </Col>
         <Col xs={24} sm={12}>
           <Form.Item name="status" label="账号状态" rules={[{ required: true }]}
-            extra={temporarilyLocked ? '如需提前解除临时锁定，请在用户列表中选择“解锁”。' : undefined}>
+            extra={lockHint}>
             <Select options={statusOptions} />
           </Form.Item>
         </Col>
       </Row>
       <Form.Item noStyle shouldUpdate={(before, after) => before.status !== after.status}>
         {({ getFieldValue }) => {
-          const active = getFieldValue('status') === 1
+          const active = canAddUserRole(user, getFieldValue('status'))
           const hint = !active ? '账号停用或锁定时只能保留或移除已有角色。'
             : unavailableRoles.length ? '不可分配的已有角色可保留或移除。' : undefined
           return (

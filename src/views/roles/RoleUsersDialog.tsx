@@ -21,7 +21,7 @@ export default function RoleUsersDialog({ role, onClose }: { role: Role; onClose
     setError('')
     setSubmitted(keyword)
     try {
-      const page = toUpmsPage(await request<UpmsUser[]>('/upms/user/list', { page: 1, size: 20, username: keyword }))
+      const page = toUpmsPage(await request<UpmsUser[]>('/upms/user/list', { page: 1, size: 20, keyword }))
       setRows(page.data)
       setTotal(page.total)
     } catch (failure) {

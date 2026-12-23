@@ -251,7 +251,7 @@ export async function listUsers(
 ) {
   return toUpmsPage(await post<UpmsUser[]>(
     '/upms/user/list',
-    { page: options.page, size: options.size, username: options.keyword?.trim() || undefined },
+    { page: options.page, size: options.size, keyword: options.keyword?.trim() || undefined },
     session.accessToken,
   ))
 }

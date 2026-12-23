@@ -24,7 +24,7 @@ export default function UpmsUserSelect(props: (SingleSelect | MultipleSelect) & 
     let current = true
     const timer = window.setTimeout(async () => {
       try {
-        const response = await request<UpmsUser[]>('/upms/user/list', { username: keyword, page: 1, size: 10 })
+        const response = await request<UpmsUser[]>('/upms/user/list', { keyword, page: 1, size: 10 })
         const options = toUpmsPage(response).data.map(({ id, username, nickname }) => ({
           value: id,
           label: nickname && nickname !== username ? `${username}（${nickname}）` : username,

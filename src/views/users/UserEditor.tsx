@@ -1,6 +1,6 @@
 import { Checkbox, Col, Flex, Form, Input, Row, Select, TreeSelect, type InputProps } from 'antd'
 import UpmsFormDialog from '../../components/common/UpmsFormDialog'
-import { canAddUserRole, type UpmsUser } from '../../utils/upms'
+import { roleAssignmentBlockReason, type UpmsUser } from '../../utils/upms'
 import { enabledOptions, type Department, type Role } from '../../utils/upmsModels'
 import { useUpms } from '../../utils/useUpms'
 
@@ -106,8 +106,9 @@ export default function UserEditor({ data, onClose, onSaved }: {
     const roleIds = fields.roleIds ?? []
     const rolesChanged = roleIds.length !== currentRoleIds.size || roleIds.some((id) => !currentRoleIds.has(id))
     const added = roleIds.filter((id) => !currentRoleIds.has(id))
-    if (added.length && !canAddUserRole(user, fields.status)) {
-      throw new Error('停用或锁定的账号不能新增角色，请先恢复账号或移除新增角色。')
+    const blocked = roleAssignmentBlockReason(user, fields.status)
+    if (added.length && blocked) {
+      throw new Error(`${blocked}，请移除新增角色后再保存。`)
     }
     if (added.some((id) => !enabledRoleIds.has(id))) {
       throw new Error('只能新增已启用的角色。')
@@ -200,13 +201,13 @@ export default function UserEditor({ data, onClose, onSaved }: {
       </Row>
       <Form.Item noStyle shouldUpdate={(before, after) => before.status !== after.status}>
         {({ getFieldValue }) => {
-          const active = canAddUserRole(user, getFieldValue('status'))
-          const hint = !active ? '账号停用或锁定时只能保留或移除已有角色。'
+          const blocked = roleAssignmentBlockReason(user, getFieldValue('status'))
+          const hint = blocked ? `${blocked}，只能保留或移除已有角色。`
             : unavailableRoles.length ? '不可分配的已有角色可保留或移除。' : undefined
           return (
             <Form.Item name="roleIds" label="角色" extra={hint}>
               <Select aria-label="角色" mode="multiple" showSearch={{ optionFilterProp: 'label' }} allowClear
-                options={active ? roles : roles.filter(({ value }) => currentRoleIds.has(value))} />
+                options={blocked ? roles.filter(({ value }) => currentRoleIds.has(value)) : roles} />
             </Form.Item>
           )
         }}

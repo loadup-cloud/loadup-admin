@@ -34,7 +34,7 @@ sequenceDiagram
 
 角色编辑只提交变化字段。状态变更携带 `expectedStatus`，权限替换携带 `expectedPermissionIds`，数据范围或部门变更携带 `expectedDataScope` 和 `expectedDepartmentIds`。原值来自打开编辑器时的角色数据，冲突后不自动重试。
 
-用户编辑仅在直接角色变化时发送目标集合 `roleIds` 和原集合 `expectedRoleIds`。遇到并发冲突不自动重试。角色成员页通过单独的增删接口操作。页面按可见状态限制新增授权，手动锁定和过期标记由后端在用户锁内核对。
+用户编辑仅在直接角色变化时发送目标集合 `roleIds` 和原集合 `expectedRoleIds`。遇到并发冲突不自动重试。角色成员页通过单独的增删接口操作。用户编辑和角色成员页共用 `roleAssignmentBlockReason`，按 UPMS 的 `canAssignRoles` 限制新增授权。编辑时将停用账号改为启用，改用 `canAssignRolesWhenEnabled`。已有账号的资格缺失时只可保留或移除角色。新建账号按初始启停状态选择角色。后端写入时在用户锁内复核资格。
 
 部门资料编辑不提交父节点，移动操作通过独立接口发送 `newParentId`。未修改的部门联系方式从请求中省略，清空已有值时发送空字符串。
 

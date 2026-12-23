@@ -24,13 +24,21 @@ export type UpmsUser = {
   mobile?: string | null
   status?: number | null
   accountNonLocked?: boolean | null
+  canAssignRoles?: boolean
+  canAssignRolesWhenEnabled?: boolean
   lockedTime?: string | null
   roles?: { id: string; roleName: string; roleCode: string }[] | null
   lastLoginTime?: string | null
 }
 
-export function canAddUserRole(user: UpmsUser | undefined, status = user?.status) {
-  return status === 1 && (!user || (user.status !== 2 && user.accountNonLocked === true))
+export function roleAssignmentBlockReason(user: UpmsUser | undefined, status = user?.status) {
+  if (user?.status === 2 || user?.accountNonLocked === false) return '账号已锁定'
+  if (status !== 1) return '账号未启用'
+  if (!user) return undefined
+  if (user.accountNonLocked !== true || (user.status !== 0 && user.status !== 1)) return '账号状态未知'
+  const eligible = user.status === 0 ? user.canAssignRolesWhenEnabled : user.canAssignRoles
+  if (eligible == null) return '无法确认角色分配资格'
+  return eligible === true ? undefined : '账号或凭据已失效'
 }
 
 export type PasswordCharacterClass = 'UPPERCASE' | 'LOWERCASE' | 'DIGIT' | 'SYMBOL'

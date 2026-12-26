@@ -50,3 +50,5 @@ sequenceDiagram
 开发时 Vite 代理同源 `/api`。部署时静态站点与 API 由网关或托管平台组合，业务 API 路由优先于前端导航回退。生产环境的地址、认证与部署代码按宿主设置对齐。
 
 [启动与接入](README.md) · [Boot 架构](../loadup-boot/ARCHITECTURE.md)
+
+交易列表和详情按 Realtime 的 amountStatus 区分数据未齐、投影待核对和当前金额一致。缺少汇总时保留空值。

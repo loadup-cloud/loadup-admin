@@ -18,7 +18,7 @@ export type TradeOrder = {
   netReceivedMinor?: number | null
   orderSourceVersion: number
   refundSourceVersion?: number | null
-  amountsConsistent: boolean
+  amountStatus: 'UNAVAILABLE' | 'CONSISTENT' | 'OUT_OF_SYNC'
   snapshotAt?: string | null
 }
 

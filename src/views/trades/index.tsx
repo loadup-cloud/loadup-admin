@@ -41,6 +41,12 @@ function StateTag({ label }: { label: { text: string; status: string } }) {
   return <Tag color={tagColors[label.status]}>{label.text}</Tag>
 }
 
+function AmountTag({ order }: { order: TradeOrder }) {
+  if (order.amountStatus === 'CONSISTENT') return <Tag color="green">一致</Tag>
+  if (order.amountStatus === 'OUT_OF_SYNC') return <Tag color="orange">投影待核对</Tag>
+  return <Tag>数据未齐</Tag>
+}
+
 export default function TradeQueryPage() {
   const request = useUpms()
   const [detailId, setDetailId] = useState<string>()
@@ -143,8 +149,8 @@ export default function TradeQueryPage() {
     { title: '已支付', dataIndex: 'paidAmountMinor', search: false, width: 110, align: 'right', render: (_, row) => money(row.paidAmountMinor) },
     { title: '已退款', dataIndex: 'refundedMinor', search: false, width: 110, align: 'right', render: (_, row) => money(row.refundedMinor) },
     { title: '净收入', dataIndex: 'netReceivedMinor', search: false, width: 110, align: 'right', render: (_, row) => money(row.netReceivedMinor) },
-    { title: '金额一致', dataIndex: 'amountsConsistent', search: false, width: 88,
-      render: (_, row) => <Tag color={row.amountsConsistent ? 'green' : 'red'}>{row.amountsConsistent ? '一致' : '不一致'}</Tag> },
+    { title: '金额状态', dataIndex: 'amountStatus', search: false, width: 88,
+      render: (_, row) => <AmountTag order={row} /> },
     { title: '创建时间', dataIndex: 'createdRange', valueType: 'dateRange', hideInTable: true,
       search: { transform: (value: string[]) => ({ createdRange: value }) } },
     { title: '创建时间', dataIndex: 'orderCreatedAt', search: false, width: 160, render: (_, row) => tradeDate(row.orderCreatedAt) },
@@ -244,10 +250,8 @@ export default function TradeQueryPage() {
               <Descriptions.Item label="订单状态">
                 <StateTag label={orderStates[detail.order.state]} />
               </Descriptions.Item>
-              <Descriptions.Item label="金额一致">
-                <Tag color={detail.order.amountsConsistent ? 'green' : 'red'}>
-                  {detail.order.amountsConsistent ? '一致' : '不一致'}
-                </Tag>
+              <Descriptions.Item label="金额状态">
+                <AmountTag order={detail.order} />
               </Descriptions.Item>
               <Descriptions.Item label="订单金额">{money(detail.order.amountMinor)}</Descriptions.Item>
               <Descriptions.Item label="已支付">{money(detail.order.paidAmountMinor)}</Descriptions.Item>

@@ -8,6 +8,8 @@ Vite 构建 React 应用。`src/router/index.tsx` 读取 `src/views` 中的 `*.r
 
 ## 登录与业务请求
 
+表格分页使用 `requestPage<T>(request, path, body)`，复用 `useUpms()` 的会话和错误处理。`toTablePage` 校验顶层数组与总数，字典等自定义翻页可单独调用。布局复用 `useResponsive`，手机上限为 768px，平板上限为 1024px。
+
 ```mermaid
 sequenceDiagram
     actor User as 运营用户

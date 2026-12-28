@@ -5,8 +5,8 @@ import { useCallback, useRef, useState } from 'react'
 import UpmsUserSelect from '../../components/common/UpmsUserSelect'
 import useUserStore from '../../store/user'
 import { fileDate } from '../../utils/fileResources'
-import { isSuperAdmin, toUpmsPage } from '../../utils/upms'
-import { upmsErrorText, useUpms } from '../../utils/useUpms'
+import { isSuperAdmin } from '../../utils/upms'
+import { requestPage, upmsErrorText, useUpms } from '../../utils/useUpms'
 import TransferTaskDetails from './TransferTaskDetails'
 import TransferTaskDialog from './TransferTaskDialog'
 import { taskKinds, taskStatuses, type TransferKind, type TransferStatus, type TransferTask } from './transferModels'
@@ -30,9 +30,9 @@ export default function TransferPage() {
   }) => {
     setLoadError('')
     try {
-      return toUpmsPage(await request<TransferTask[]>('/transfer-tasks/list', {
+      return await requestPage<TransferTask>(request, '/transfer-tasks/list', {
         page: current, size: pageSize, ownerId: admin ? ownerId : undefined, kind, status,
-      }))
+      })
     } catch (failure) {
       setLoadError(upmsErrorText(failure))
       return { data: [], total: 0, success: true }

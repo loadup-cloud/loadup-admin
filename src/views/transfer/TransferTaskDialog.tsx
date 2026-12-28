@@ -5,7 +5,7 @@ import { useMenuAccess } from '../../components/auth/menuAccess'
 import UpmsFormDialog from '../../components/common/UpmsFormDialog'
 import DirectFilePicker, { type DirectFileSelection } from '../../components/files/DirectFilePicker'
 import type { FileResource } from '../../utils/fileResources'
-import { toUpmsPage } from '../../utils/upms'
+import { toTablePage } from '../../utils/upms'
 import { upmsErrorText, useUpms, useUpmsData } from '../../utils/useUpms'
 import { taskKinds, type TransferKind, type TransferTask } from './transferModels'
 
@@ -29,7 +29,7 @@ function SourceFileSelect({ id, value, onChange }: {
     let active = true
     void request<FileResource[]>('/files/list', { page, size: sourcePageSize })
       .then((response) => {
-        const { data, total } = toUpmsPage(response)
+        const { data, total } = toTablePage(response)
         if (active) setResult({ page, revision, files: data, total })
       })
       .catch((failure: unknown) => {

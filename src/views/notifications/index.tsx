@@ -6,8 +6,8 @@ import { useNotificationUnread } from '../../components/notifications/notificati
 import useUserStore from '../../store/user'
 import { fileDate } from '../../utils/fileResources'
 import type { InboxNotification } from '../../utils/notifications'
-import { isSuperAdmin, toUpmsPage } from '../../utils/upms'
-import { upmsErrorText, useUpms } from '../../utils/useUpms'
+import { isSuperAdmin } from '../../utils/upms'
+import { requestPage, upmsErrorText, useUpms } from '../../utils/useUpms'
 import GotoneAccountsDialog from './GotoneAccountsDialog'
 import GotoneDeliveryDialog from './GotoneDeliveryDialog'
 import NotificationRoutesDialog from './NotificationRoutesDialog'
@@ -40,9 +40,9 @@ export default function NotificationsPage() {
   }) => {
     setLoadError('')
     try {
-      return toUpmsPage(await request<InboxNotification[]>('/inbox/list', {
+      return await requestPage<InboxNotification>(request, '/inbox/list', {
         page: current, size: pageSize, unreadOnly: status === 'unread',
-      }))
+      })
     } catch (failure) {
       setLoadError(upmsErrorText(failure))
       return { data: [], total: 0, success: true }

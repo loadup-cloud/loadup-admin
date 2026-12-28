@@ -1,7 +1,7 @@
 import { App } from 'antd'
 import { useCallback, useEffect, useState } from 'react'
 import useUserStore from '../store/user'
-import { requestUpms, requestUpmsBlob, UpmsError, type Session } from './upms'
+import { requestUpms, requestUpmsBlob, toTablePage, UpmsError, type Session } from './upms'
 
 function useAuthorizedCall() {
   const session = useUserStore((state) => state.session)
@@ -25,6 +25,10 @@ export function useUpms() {
   const call = useAuthorizedCall()
   return useCallback(<T,>(path: string, body?: object, method?: 'GET' | 'POST' | 'PUT' | 'PATCH', headers?: Record<string, string>) =>
     call((session) => requestUpms<T>(session, path, body, method, headers)), [call])
+}
+
+export async function requestPage<T>(request: ReturnType<typeof useUpms>, path: string, body: object) {
+  return toTablePage(await request<T[]>(path, body))
 }
 
 export function useUpmsBlob() {

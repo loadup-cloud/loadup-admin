@@ -263,14 +263,14 @@ export async function listUsers(
   session: Session,
   options: { page: number; size: number; keyword?: string },
 ) {
-  return toUpmsPage(await post<UpmsUser[]>(
+  return toTablePage(await post<UpmsUser[]>(
     '/upms/user/list',
     { page: options.page, size: options.size, keyword: options.keyword?.trim() || undefined },
     session.accessToken,
   ))
 }
 
-export function toUpmsPage<T>({ data, pageInfo }: Envelope<T[]>) {
+export function toTablePage<T>({ data, pageInfo }: Envelope<T[]>) {
   if (!Array.isArray(data) || !pageInfo || !Number.isFinite(pageInfo.totalCount)) {
     throw new UpmsError('INVALID_RESPONSE', 'UPMS 返回的分页数据格式异常。')
   }

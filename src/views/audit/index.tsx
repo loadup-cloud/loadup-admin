@@ -2,8 +2,7 @@ import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-comp
 import { Alert, Button, Descriptions, Drawer, Tag, Typography, type DatePicker } from 'antd'
 import { useCallback, useRef, useState, type ComponentProps } from 'react'
 import UpmsUserSelect from '../../components/common/UpmsUserSelect'
-import { toUpmsPage } from '../../utils/upms'
-import { upmsErrorText, useUpms } from '../../utils/useUpms'
+import { requestPage, upmsErrorText, useUpms } from '../../utils/useUpms'
 
 type AuditEvent = {
   id: string
@@ -47,10 +46,10 @@ export default function AuditPage() {
   }) => {
     setError('')
     try {
-      return toUpmsPage(await request<AuditEvent[]>(queryPath, {
+      return await requestPage<AuditEvent>(request, queryPath, {
         page: current, size: pageSize, actorId: actorId?.trim() || undefined,
         action: action?.trim() || undefined, from, to,
-      }))
+      })
     } catch (failure) {
       setError(upmsErrorText(failure))
       return { data: [], total: 0, success: true }

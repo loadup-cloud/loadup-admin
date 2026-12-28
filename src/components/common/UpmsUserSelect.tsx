@@ -1,6 +1,6 @@
 import { Select, type SelectProps } from 'antd'
 import { useEffect, useState } from 'react'
-import { toUpmsPage, type UpmsUser } from '../../utils/upms'
+import { toTablePage, type UpmsUser } from '../../utils/upms'
 import { useUpms } from '../../utils/useUpms'
 
 type UserOption = { value: string; label: string }
@@ -25,7 +25,7 @@ export default function UpmsUserSelect(props: (SingleSelect | MultipleSelect) & 
     const timer = window.setTimeout(async () => {
       try {
         const response = await request<UpmsUser[]>('/upms/user/list', { keyword, page: 1, size: 10 })
-        const options = toUpmsPage(response).data.map(({ id, username, nickname }) => ({
+        const options = toTablePage(response).data.map(({ id, username, nickname }) => ({
           value: id,
           label: nickname && nickname !== username ? `${username}（${nickname}）` : username,
         }))

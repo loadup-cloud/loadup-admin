@@ -1,8 +1,7 @@
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
 import { Alert, Button, Descriptions, Drawer, Space, Tabs, Tag, Typography } from 'antd'
 import { useCallback, useRef, useState } from 'react'
-import { toUpmsPage } from '../../utils/upms'
-import { upmsErrorText, useUpms } from '../../utils/useUpms'
+import { requestPage, upmsErrorText, useUpms } from '../../utils/useUpms'
 import {
   accessModes,
   dateParams,
@@ -66,10 +65,10 @@ export default function TradeQueryPage() {
   }) => {
     setOrdersError('')
     try {
-      return toUpmsPage(await request<TradeOrder[]>('/trades/orders', {
+      return await requestPage<TradeOrder>(request, '/trades/orders', {
         page: current, size: pageSize, merchantOrderNo: merchantOrderNo || undefined, state: state || undefined,
         ...dateParams(createdRange),
-      }))
+      })
     } catch (failure) {
       setOrdersError(upmsErrorText(failure))
       return { data: [], total: 0, success: true }
@@ -82,10 +81,10 @@ export default function TradeQueryPage() {
   }) => {
     setPaymentsError('')
     try {
-      return toUpmsPage(await request<TradePayment[]>('/trades/payments', {
+      return await requestPage<TradePayment>(request, '/trades/payments', {
         page: current, size: pageSize, orderId: orderId || undefined, state: state || undefined,
         ...dateParams(createdRange),
-      }))
+      })
     } catch (failure) {
       setPaymentsError(upmsErrorText(failure))
       return { data: [], total: 0, success: true }
@@ -98,11 +97,11 @@ export default function TradeQueryPage() {
   }) => {
     setRefundsError('')
     try {
-      return toUpmsPage(await request<TradeRefund[]>('/trades/refunds', {
+      return await requestPage<TradeRefund>(request, '/trades/refunds', {
         page: current, size: pageSize, orderId: orderId || undefined,
         refundRequestId: refundRequestId || undefined, state: state || undefined,
         ...dateParams(createdRange),
-      }))
+      })
     } catch (failure) {
       setRefundsError(upmsErrorText(failure))
       return { data: [], total: 0, success: true }

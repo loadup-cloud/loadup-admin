@@ -5,9 +5,9 @@ import { useCallback, useRef, useState } from 'react'
 import UpmsUserSelect from '../../components/common/UpmsUserSelect'
 import useUserStore from '../../store/user'
 import { fileDate, fileSize, type FileResource } from '../../utils/fileResources'
-import { isSuperAdmin, toUpmsPage } from '../../utils/upms'
+import { isSuperAdmin } from '../../utils/upms'
 import useFileDownload from '../../utils/useFileDownload'
-import { upmsErrorText, useUpms } from '../../utils/useUpms'
+import { requestPage, upmsErrorText, useUpms } from '../../utils/useUpms'
 import FileDetails from './FileDetails'
 import FileUploadDialog from './FileUploadDialog'
 
@@ -30,9 +30,9 @@ export default function FilesPage() {
   }) => {
     setLoadError('')
     try {
-      return toUpmsPage(await request<FileResource[]>('/files/list', {
+      return await requestPage<FileResource>(request, '/files/list', {
         page: current, size: pageSize, ownerId: admin ? ownerId : undefined,
-      }))
+      })
     } catch (failure) {
       setLoadError(upmsErrorText(failure))
       return { data: [], total: 0, success: true }

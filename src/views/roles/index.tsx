@@ -3,9 +3,8 @@ import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-comp
 import { Alert, App, Button, Form, Input, InputNumber, Popconfirm, Select, Space, Tag, TreeSelect, Typography } from 'antd'
 import { useCallback, useRef, useState } from 'react'
 import UpmsFormDialog from '../../components/common/UpmsFormDialog'
-import { toUpmsPage } from '../../utils/upms'
 import { enabledOptions, scopeOptions, treeOptions, type Department, type Permission, type Role } from '../../utils/upmsModels'
-import { upmsErrorText, useUpms, useUpmsData } from '../../utils/useUpms'
+import { requestPage, upmsErrorText, useUpms, useUpmsData } from '../../utils/useUpms'
 import RoleUsersDialog from './RoleUsersDialog'
 
 type RoleFilter = { roleName?: string; roleCode?: string; status?: number }
@@ -38,10 +37,10 @@ export default function RolesPage() {
   }) => {
     setListError('')
     try {
-      return toUpmsPage(await request<Role[]>('/upms/role/list', {
+      return await requestPage<Role>(request, '/upms/role/list', {
         page: current, size: pageSize, roleName: roleName?.trim() || undefined,
         roleCode: roleCode?.trim() || undefined, status,
-      }))
+      })
     } catch (error) {
       setListError(upmsErrorText(error))
       return { data: [], total: 0, success: true }

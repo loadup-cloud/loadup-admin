@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { toUpmsPage } from '../../utils/upms'
+import { toTablePage } from '../../utils/upms'
 import { upmsErrorText, useUpms } from '../../utils/useUpms'
 
 type DictionaryEntry = {
@@ -40,7 +40,7 @@ export function useDictionaryTable<T extends DictionaryEntry>(
     pageSize?: number
   }) => {
     setError('')
-    const read = async (page: number, size: number) => toUpmsPage(
+    const read = async (page: number, size: number) => toTablePage(
       await request<T[]>(`/dictionaries/${resource}/list`, { typeCode, page, size }),
     )
 

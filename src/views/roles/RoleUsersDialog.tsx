@@ -1,9 +1,9 @@
 import { Alert, App, Button, Input, Modal, Popconfirm, Space, Table } from 'antd'
 import { useState } from 'react'
 import type { UpmsUser } from '../../utils/upms'
-import { roleAssignmentBlockReason, toUpmsPage } from '../../utils/upms'
+import { roleAssignmentBlockReason } from '../../utils/upms'
 import type { Role } from '../../utils/upmsModels'
-import { upmsErrorText, useUpms } from '../../utils/useUpms'
+import { requestPage, upmsErrorText, useUpms } from '../../utils/useUpms'
 
 export default function RoleUsersDialog({ role, onClose }: { role: Role; onClose: () => void }) {
   const request = useUpms()
@@ -21,7 +21,7 @@ export default function RoleUsersDialog({ role, onClose }: { role: Role; onClose
     setError('')
     setSubmitted(keyword)
     try {
-      const page = toUpmsPage(await request<UpmsUser[]>('/upms/user/list', { page: 1, size: 20, keyword }))
+      const page = await requestPage<UpmsUser>(request, '/upms/user/list', { page: 1, size: 20, keyword })
       setRows(page.data)
       setTotal(page.total)
     } catch (failure) {

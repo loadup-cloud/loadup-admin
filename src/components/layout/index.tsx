@@ -1,3 +1,4 @@
+import { useResponsive } from './useResponsive'
 import React, { useState, useEffect } from 'react';
 
 import { Layout, theme } from 'antd';
@@ -7,23 +8,6 @@ import PageBreadcrumb from './breadcrumb';
 import Headerbar from './headerbar';
 
 const { Footer } = Layout;
-
-// Custom hook for responsive breakpoints
-const useResponsive = () => {
-  const [isMobile, setIsMobile] = useState(false)
-
-  useEffect(() => {
-    const checkSize = () => {
-      setIsMobile(window.innerWidth <= 768)
-    }
-    
-    checkSize()
-    window.addEventListener('resize', checkSize)
-    return () => window.removeEventListener('resize', checkSize)
-  }, [])
-
-  return { isMobile }
-}
 
 const PageLayout: React.FC = () => {
   const {

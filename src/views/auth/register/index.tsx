@@ -1,3 +1,4 @@
+import { toRgba } from '../../../config/theme'
 import React, { useState, useMemo } from 'react'
 import { Form, Input, Button, Card, message, Typography, Space, theme } from 'antd'
 import { UserOutlined, LockOutlined, MailOutlined } from '@ant-design/icons'
@@ -26,22 +27,6 @@ const RegisterPage: React.FC = () => {
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
   const { token } = theme.useToken()
-
-  const toRgba = (color: string, alpha: number) => {
-    if (!color) return `rgba(0,0,0,${alpha})`
-    if (color.startsWith('rgb')) {
-      return color.replace('rgb', 'rgba').replace(')', `, ${alpha})`)
-    }
-    let hex = color.replace('#', '')
-    if (hex.length === 3) {
-      hex = hex.split('').map((char) => char + char).join('')
-    }
-    const bigint = parseInt(hex, 16)
-    const r = (bigint >> 16) & 255
-    const g = (bigint >> 8) & 255
-    const b = bigint & 255
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`
-  }
 
   const backgroundStyle = useMemo(() => ({
     minHeight: '100vh',

@@ -1,26 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import { useResponsive } from './useResponsive'
+import React from 'react';
 
 import { Outlet } from 'react-router-dom';
 import { Card } from 'antd';
-
-// Custom hook for responsive breakpoints
-const useResponsive = () => {
-  const [isMobile, setIsMobile] = useState(false)
-  const [isTablet, setIsTablet] = useState(false)
-
-  useEffect(() => {
-    const checkSize = () => {
-      setIsMobile(window.innerWidth <= 768)
-      setIsTablet(window.innerWidth > 768 && window.innerWidth <= 1024)
-    }
-    
-    checkSize()
-    window.addEventListener('resize', checkSize)
-    return () => window.removeEventListener('resize', checkSize)
-  }, [])
-
-  return { isMobile, isTablet }
-}
 
 const PageContent: React.FC = () => {
   const { isMobile, isTablet } = useResponsive()

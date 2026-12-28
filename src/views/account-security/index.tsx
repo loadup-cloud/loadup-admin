@@ -4,8 +4,8 @@ import { useCallback, useState } from 'react'
 import NewPasswordFields from '../../components/auth/NewPasswordFields'
 import { usePasswordPolicy } from '../../components/auth/usePasswordPolicy'
 import UpmsFormDialog from '../../components/common/UpmsFormDialog'
-import { isPasswordPolicyError, toUpmsPage, type NewPasswordFields as NewPasswordValues } from '../../utils/upms'
-import { upmsErrorText, useUpms, useUpmsData } from '../../utils/useUpms'
+import { isPasswordPolicyError, type NewPasswordFields as NewPasswordValues } from '../../utils/upms'
+import { requestPage, upmsErrorText, useUpms, useUpmsData } from '../../utils/useUpms'
 
 type Overview = {
   username: string
@@ -70,7 +70,7 @@ export default function AccountSecurityPage() {
   const loadPage = useCallback(async ({ current = 1, pageSize = 20 }: { current?: number; pageSize?: number }) => {
     setListError('')
     try {
-      return toUpmsPage(await request<LoginEntry[]>('/account/security/logins', { page: current, size: pageSize }))
+      return await requestPage<LoginEntry>(request, '/account/security/logins', { page: current, size: pageSize })
     } catch (error) {
       setListError(upmsErrorText(error))
       return { data: [], total: 0, success: true }

@@ -14,7 +14,7 @@ const PageLayout: React.FC = () => {
     token: { colorBgContainer },
   } = theme.useToken();
 
-  const { isMobile } = useResponsive()
+  const { isMobile, isTablet } = useResponsive()
   const [collapsed, setCollapsed] = useState(isMobile);
   const headerHeight = 64
 
@@ -27,13 +27,16 @@ const PageLayout: React.FC = () => {
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Headerbar 
-        colorBgContainer={colorBgContainer} 
+      <Headerbar
+        isMobile={isMobile}
+        isTablet={isTablet}
+        colorBgContainer={colorBgContainer}
         collapsed={collapsed}
         onCollapse={setCollapsed}
       />
       <Layout style={{ marginTop: headerHeight }}>
-        <PageSidebar 
+        <PageSidebar
+          isMobile={isMobile}
           height={`calc(100vh - ${headerHeight}px)`}
           collapsed={collapsed}
           onCollapse={setCollapsed}
@@ -44,7 +47,7 @@ const PageLayout: React.FC = () => {
           minHeight: `calc(100vh - ${headerHeight}px)`,
         }}>
           <PageBreadcrumb />
-          <PageContent></PageContent>
+          <PageContent isMobile={isMobile} isTablet={isTablet} />
           <Footer style={{ textAlign: 'center', padding: '16px' }}>
             React Admin Dashboard ©{new Date().getFullYear()} Created by Yujian Xue
           </Footer>

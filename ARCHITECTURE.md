@@ -2,13 +2,15 @@
 
 ## 页面与路由
 
+`PageLayout` 统一维护侧栏折叠状态，通过 `useResponsive` 读取断点并传给头部、侧栏和内容区。手机上限为 768px，平板上限为 1024px。进入手机布局和手机端选择菜单后收起侧栏。登录与注册页复用 `authBackground` 生成主题背景。
+
 Vite 构建 React 应用。`src/router/index.tsx` 读取 `src/views` 中的 `*.router.tsx`，注册页面与菜单元数据。登录和注册路由独立挂载，受保护路由使用 `ProtectedRoute` 检查会话、管理角色或业务菜单授权。模块内按需懒加载页面，公共布局由 `App.tsx` 与布局组件提供。Zustand 分别保存用户会话和界面设置。
 
 登录后，普通账号读取 UPMS 的当前用户菜单树，超级管理员读取权限树中的启用且可见菜单。Admin 以本地注册路由匹配菜单的资源路径，同一份可访问路径集合用于侧栏和直达路由。个人中心向所有登录账号开放，系统管理由超级管理员访问。应用接口权限及数据范围在服务端校验。
 
 ## 登录与业务请求
 
-表格分页使用 `requestPage<T>(request, path, body)`，复用 `useUpms()` 的会话和错误处理。`toTablePage` 校验顶层数组与总数，字典等自定义翻页可单独调用。布局复用 `useResponsive`，手机上限为 768px，平板上限为 1024px。
+表格分页使用 `requestPage<T>(request, path, body)`，复用 `useUpms()` 的会话和错误处理。`toTablePage` 校验顶层数组与总数，字典等自定义翻页可单独调用。
 
 ```mermaid
 sequenceDiagram

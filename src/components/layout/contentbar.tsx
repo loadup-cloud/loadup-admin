@@ -1,12 +1,7 @@
-import { useResponsive } from './useResponsive'
-import React from 'react';
-
 import { Outlet } from 'react-router-dom';
 import { Card } from 'antd';
 
-const PageContent: React.FC = () => {
-  const { isMobile, isTablet } = useResponsive()
-
+const PageContent = ({ isMobile, isTablet }: { isMobile: boolean; isTablet: boolean }) => {
   return (
     <div style={{ 
       padding: isMobile ? "12px" : isTablet ? "16px" : "20px", 

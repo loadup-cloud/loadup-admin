@@ -1,4 +1,3 @@
-import { useResponsive } from './useResponsive'
 import { Layout, Switch, Dropdown, Avatar, Button, Tooltip } from 'antd';
 import { GithubOutlined, LogoutOutlined, UserOutlined, MenuFoldOutlined, MenuUnfoldOutlined, BgColorsOutlined } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
@@ -12,12 +11,14 @@ const { Header } = Layout;
 
 interface HeaderbarProps {
   colorBgContainer: string
-  collapsed?: boolean
-  onCollapse?: (collapsed: boolean) => void
+  isMobile: boolean
+  isTablet: boolean
+  collapsed: boolean
+  onCollapse: (collapsed: boolean) => void
 }
 
 const Headerbar = (props: HeaderbarProps) => {
-  const { colorBgContainer, collapsed, onCollapse } = props
+  const { colorBgContainer, isMobile, isTablet, collapsed, onCollapse } = props
   const themeConfig = useConfigStore(state => state.themeConfig)
   const setAlgorithm = useConfigStore(state => state.setAlgorithm)
   const setCompactAlgorithm = useConfigStore(state => state.setCompactAlgorithm)
@@ -25,9 +26,6 @@ const Headerbar = (props: HeaderbarProps) => {
   const logout = useUserStore(state => state.logout)
   const navigate = useNavigate()
   const [themeDialogOpen, setThemeDialogOpen] = useState(false)
-
-  // Responsive breakpoints
-  const { isMobile, isTablet } = useResponsive()
 
   // Get current theme mode (default or dark)
   const isDarkMode = themeConfig._algorithm.includes('dark')
@@ -70,14 +68,12 @@ const Headerbar = (props: HeaderbarProps) => {
         gap: 8,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
-          {onCollapse && (
-            <Button
-              type="text"
-              icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-              onClick={() => onCollapse(!collapsed)}
-              style={{ fontSize: 16 }}
-            />
-          )}
+          <Button
+            type="text"
+            icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+            onClick={() => onCollapse(!collapsed)}
+            style={{ fontSize: 16 }}
+          />
           <h2 style={{ 
             margin: 0, 
             fontSize: isMobile ? '16px' : '20px',

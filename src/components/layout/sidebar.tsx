@@ -1,5 +1,4 @@
-import { useResponsive } from './useResponsive'
-import { useEffect, useState, useRef } from 'react';
+import { useState } from 'react';
 import { AppstoreOutlined, SettingOutlined, UserOutlined } from '@ant-design/icons';
 import { Button, Layout, Menu } from 'antd';
 import type { MenuItemType } from 'antd/es/menu/interface';
@@ -66,20 +65,14 @@ function activeMenu(items: NavigationItem[], pathname: string): string[] {
   return []
 }
 
-/**
- * PageSidebar
- * @param props {autoCollapse?: boolean} automatic collapes menu when click another menu
- * @returns 
- */
 type PageSidebarProps = {
-  autoCollapse?: boolean
-  height?: string | number
-  collapsed?: boolean
-  onCollapse?: (collapsed: boolean) => void
+  height: string
+  isMobile: boolean
+  collapsed: boolean
+  onCollapse: (collapsed: boolean) => void
 }
 
-const PageSidebar = (props: PageSidebarProps) => {
-  const { autoCollapse = true, height = '100%', collapsed: externalCollapsed, onCollapse } = props
+const PageSidebar = ({ height, isMobile, collapsed, onCollapse }: PageSidebarProps) => {
   const session = useUserStore((state) => state.session)
   const menu = useMenuAccess()
   const menuItems = session ? getMenuItems(menu.entries, isSuperAdmin(session)) : []
@@ -88,42 +81,13 @@ const PageSidebar = (props: PageSidebarProps) => {
   const [opened, setOpened] = useState<{ pathname: string; keys: string[] }>()
   const [selected, ...parents] = activeMenu(menuItems, location.pathname)
   const openKeys = opened?.pathname === location.pathname ? opened.keys : parents
-  
-  // Responsive breakpoints
-  const { isMobile } = useResponsive()
-  
-  // Auto collapse on mobile
-  const [internalCollapsed, setInternalCollapsed] = useState(isMobile)
-  const collapsed = externalCollapsed !== undefined ? externalCollapsed : internalCollapsed
-  const prevIsMobileRef = useRef<boolean | null>(null)
-  
-  // Only auto collapse when switching from desktop to mobile, not when user manually opens sidebar
-  useEffect(() => {
-    const prevIsMobile = prevIsMobileRef.current
-    // Only check transition if we have a previous value (skip first render)
-    if (prevIsMobile !== null && !prevIsMobile && isMobile && !collapsed) {
-      // Switching from desktop to mobile, auto collapse
-      onCollapse?.(true)
-      setInternalCollapsed(true)
-    }
-    // Update ref after checking, so next render has the previous value
-    prevIsMobileRef.current = isMobile
-  }, [isMobile, collapsed, onCollapse])
-  
-  const handleCollapse = (collapsed: boolean) => {
-    if (onCollapse) {
-      onCollapse(collapsed)
-    } else {
-      setInternalCollapsed(collapsed)
-    }
-  }
 
   const onSwitchMenu = ({ key, keyPath }: { key: string; keyPath: string[] }) => {
-    setOpened({ pathname: key, keys: autoCollapse ? keyPath.slice(1) : openKeys })
+    setOpened({ pathname: key, keys: keyPath.slice(1) })
     navigate(key)
     // Auto collapse sidebar on mobile after navigation
     if (isMobile && !collapsed) {
-      handleCollapse(true)
+      onCollapse(true)
     }
   }
 
@@ -146,7 +110,7 @@ const PageSidebar = (props: PageSidebarProps) => {
       }}
       collapsible
       collapsed={collapsed}
-      onCollapse={handleCollapse}
+      onCollapse={onCollapse}
       breakpoint="lg"
       collapsedWidth={isMobile ? 0 : 80}
       width={200}

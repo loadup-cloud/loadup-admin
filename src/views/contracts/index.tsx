@@ -1,23 +1,18 @@
-import { Alert, Button, Card, Descriptions, Form, Input, InputNumber, Popconfirm, QRCode, Space, Table, Tabs, Tag, Typography } from 'antd'
+import { Alert, Button, Card, Descriptions, Form, Input, Popconfirm, QRCode, Space, Table, Tabs, Tag, Typography } from 'antd'
 import { useRef, useState } from 'react'
 import { requestPage, upmsErrorText, useUpms } from '../../utils/useUpms'
 
 type Merchant = { id: string; merchantCode: string; name: string; shortName?: string; logoUrl?: string; type: string; industry: string; country: string; rowVersion: number }
 type Configuration = { values: Record<string, { value: string }>; origins: Record<string, { layer: string; sourceCode: string; sourceVersion: number }> }
 type Contract = { id: string; productId: string; merchantId: string; planVersionId: string; revision: number; activeRevision: number; generation: number; status: string; snapshotHash: string; items: Record<string, { configuration: Configuration }> }
-type Catalog = { id: string; productId?: string; kind: string; code: string; version: number; rowVersion: number; status: string; definition: object }
-type Terms = { productId: string; planVersionId: string; selectedItems?: string; values?: string }
+import { CatalogEditor, Signing } from './Catalog'
+import { useCatalog, type Selection } from './useCatalog'
 const merchantApi = '/merchantmng/merchants/'
 const contracts = '/merchantmng/product/merchant-contracts/'
-const catalog = '/productmng/catalog/'
 const pageSize = 10
 type CheckoutOption = { brand: string; method: string; visible: boolean; priority: number; reason: string }
 type CheckoutEnvironment = { label: string; choices: string[]; hidden: string[]; note: string }
 type CheckoutView = { staticQrEnabled: boolean; themeCode: string; singleOptionAutoLaunch: boolean; channels: string[]; options: CheckoutOption[]; environments: CheckoutEnvironment[] }
-
-function isCheckoutKey(key: string) {
-  return key.startsWith('checkout.') || /^channel\.[A-Z0-9_]+\.(DIRECT|SERVICE_PROVIDER)\.[A-Z0-9_]+\.enabled$/.test(key)
-}
 
 function checkoutView(contract?: Contract): CheckoutView | undefined {
   const item = Object.values(contract?.items ?? {}).find(entry => entry.configuration.values['trade.amountModel'])
@@ -100,48 +95,6 @@ function CheckoutPreview({ contract }: { contract?: Contract }) {
   </Space>
 }
 
-type CheckoutDefinitionRow = { key: string; source: string; value: string; editable: string }
-
-function checkoutDefinitionRows(item?: Catalog): CheckoutDefinitionRow[] {
-  if (!item) return []
-  const definition = item.definition as Record<string, unknown>
-  const rows: CheckoutDefinitionRow[] = []
-  const add = (key: unknown, source: string, value: unknown, editable?: unknown) => {
-    if (typeof key !== 'string' || !isCheckoutKey(key)) return
-    rows.push({
-      key, source,
-      value: typeof value === 'string' ? value : JSON.stringify(value ?? ''),
-      editable: Array.isArray(editable) ? editable.join('、') : '—',
-    })
-  }
-  if (Array.isArray(definition.parameters)) {
-    for (const parameter of definition.parameters) {
-      if (parameter && typeof parameter === 'object') {
-        const entry = parameter as Record<string, unknown>
-        add(entry.key, '参数定义', entry.defaultValue ?? '—', entry.editableLayers)
-      }
-    }
-  }
-  for (const section of ['values', 'merchantPolicies']) {
-    const map = definition[section]
-    if (map && typeof map === 'object' && !Array.isArray(map)) {
-      for (const [key, value] of Object.entries(map)) add(key, section, value)
-    }
-  }
-  return rows
-}
-
-function CheckoutDefinitionGroup({ item }: { item?: Catalog }) {
-  const rows = checkoutDefinitionRows(item)
-  return <Alert type="info" showIcon message="收银台参数分组" description={<Space direction="vertical" style={{ width: '100%' }}>
-    <Typography.Text>可用键：`checkout.staticQr.enabled`、`checkout.singleOptionAutoLaunch`、`checkout.themeCode`（DEFAULT/COMPACT）、`checkout.option.&lt;BRAND&gt;.&lt;METHOD&gt;.visible|priority`、`channel.&lt;BRAND&gt;.&lt;MODE&gt;.&lt;METHOD&gt;.enabled`。下层只能在 `editableLayers` 授权范围内收窄，禁止重新打开上层关闭的静态码或托管可见性。</Typography.Text>
-    {rows.length > 0 && <Table size="small" pagination={false} rowKey={row => row.source + row.key} dataSource={rows} columns={[
-      { title: '收银台参数', dataIndex: 'key' }, { title: '来源', dataIndex: 'source' },
-      { title: '值', dataIndex: 'value' }, { title: '可编辑层', dataIndex: 'editable' },
-    ]} />}
-  </Space>} />
-}
-
 function fields(contract?: Contract) {
   const result = new Map<string, { value: string; origin: string }>()
   for (const [item, { configuration }] of Object.entries(contract?.items ?? {})) {
@@ -174,13 +127,12 @@ export default function ContractPage() {
   const [rows, setRows] = useState<Contract[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
-  const [version, setVersion] = useState<Catalog>()
+  const catalog = useCatalog()
+  const [selection, select] = useState<Selection>()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [brand] = Form.useForm()
-  const [terms] = Form.useForm<Terms>()
-  const [definition] = Form.useForm()
   const keys = useRef(new Map<string, string>())
   const running = useRef(false)
   function keyFor(body: object) {
@@ -204,8 +156,7 @@ export default function ContractPage() {
     const filter = head ? { contractId: head.id } : { merchantId: id }
     const result = await requestPage<Contract>(request, contracts + (head ? 'history' : 'page'), { ...filter, page: number, size: pageSize })
     setPage(number); setRows(result.data); setTotal(result.total); setActive(head); setTarget(undefined)
-    terms.resetFields()
-    if (head) terms.setFieldsValue({ productId: head.productId, planVersionId: head.planVersionId })
+    select(undefined)
   }
   async function load(id: string) {
     setMerchant(undefined); setUrl(''); setActive(undefined); setRows([]); setTarget(undefined)
@@ -222,9 +173,8 @@ export default function ContractPage() {
   }
   async function sign(preview: boolean) {
     if (!merchant) return
-    const values = await terms.validateFields()
-    const payload = { merchantId: merchant.id, productId: values.productId, planVersionId: values.planVersionId,
-      selectedItems: values.selectedItems?.split(',').map(s => s.trim()).filter(Boolean) ?? [], values: JSON.parse(values.values || '{}') }
+    if (!selection) throw new Error("请选择销售方案")
+    const payload = { merchantId: merchant.id, ...selection }
     const body = { ...payload, requestKey: keyFor({ payload, generation: active?.generation }) }
     if (preview) { setTarget(await post<Contract>(contracts + 'preview', body)); return }
     const result = active
@@ -243,32 +193,7 @@ export default function ContractPage() {
     await post(contracts + 'activate', { ...body, requestKey: keyFor(body) })
     await open(active.id); setNotice('新版本已启用，已创订单保持原条款。')
   }
-  function showCatalog(item: Catalog) {
-    setVersion(item)
-    definition.setFieldsValue({ code: item.code, version: item.version, kind: item.kind, definition: JSON.stringify(item.definition, null, 2) })
-  }
-  const editor = <Space direction="vertical" style={{ width: '100%' }}>
-    <Input.Search placeholder="目录版本 ID" enterButton="读取版本" onSearch={id => run(async () => showCatalog(await post<Catalog>(catalog + 'detail', { id })))} />
-    {version && <Descriptions column={1} items={[{ key: 'version', label: '目录版本 ID', children: version.id }, { key: 'product', label: '稳定产品 ID', children: version.productId }, { key: 'status', label: '状态', children: version.status }]} />}
-    <CheckoutDefinitionGroup item={version} />
-    <Form form={definition} layout="vertical" initialValues={{ kind: 'PRODUCT', version: 1 }}>
-      <Space wrap>
-        <Form.Item name="kind" label="类型" rules={[{ required: true }]}><Input /></Form.Item>
-        <Form.Item name="code" label="业务编码" rules={[{ required: true }]}><Input /></Form.Item>
-        <Form.Item name="version" label="版本" rules={[{ required: true }]}><InputNumber min={1} precision={0} /></Form.Item>
-      </Space>
-      <Form.Item name="definition" label="目录定义 JSON（PRODUCT、BUNDLE 或 SALES_PLAN）" rules={[{ required: true }]}><Input.TextArea rows={12} /></Form.Item>
-      <Space wrap>
-        <Button onClick={() => run(async () => {
-          const data = await definition.validateFields()
-          showCatalog(await post<Catalog>(catalog + 'save', { ...data, definition: JSON.parse(data.definition) }))
-        })}>创建新版本草稿</Button>
-        <Popconfirm title="发布已保存的目录版本？" onConfirm={() => run(async () => {
-          if (version) showCatalog(await post<Catalog>(catalog + 'publish', { id: version.id, expectedRowVersion: version.rowVersion }))
-        })}><Button disabled={version?.status !== 'DRAFT'}>发布已保存版本</Button></Popconfirm>
-      </Space>
-    </Form>
-  </Space>
+  const editor = <CatalogEditor rows={catalog.rows} refresh={catalog.refresh} />
   const detail = <Space direction="vertical" style={{ width: '100%' }}>
     <Input.Search placeholder="商户 ID" enterButton="查询商户" onSearch={id => run(() => load(id.trim()))} />
     {merchant && <>
@@ -287,6 +212,13 @@ export default function ContractPage() {
         { title: '版本', render: (_, row) => <Tag color={row.activeRevision === row.revision ? 'green' : undefined}>v{row.revision}</Tag> },
         { title: '操作', render: (_, row) => active ? <Space wrap>
           <Button onClick={() => setTarget(row)}>对比条款</Button>
+          <Popconfirm title="按该修订准备额度？" onConfirm={() => run(async () => {
+            const receipt = await post<{ state: string; deliveryStatus: string }>('/productmng/limit-publications/publish', {
+              payeeMerchantId: row.merchantId, productId: row.productId, expectedContractId: row.id,
+              expectedRevision: row.revision, expectedSnapshotHash: row.snapshotHash,
+            })
+            setNotice('额度状态 ' + receipt.state + ' · 投递 ' + receipt.deliveryStatus)
+          })}><Button>准备额度</Button></Popconfirm>
           {row.revision >= active.activeRevision && <Button onClick={() => run(async () => {
             const result = await post<{ state: string }>('/productmng/limit-publications/publish', { payeeMerchantId: row.merchantId, productId: row.productId, expectedContractId: row.id, expectedRevision: row.revision, expectedSnapshotHash: row.snapshotHash })
             setNotice('额度发布状态 ' + result.state)
@@ -295,20 +227,14 @@ export default function ContractPage() {
         </Space> : <Button onClick={() => run(() => open(row.id))}>版本历史</Button> },
       ]} />
       <Typography.Title level={5}>{active ? '追加版本' : '首次签约'}</Typography.Title>
-      <Form form={terms} layout="vertical" onValuesChange={() => setTarget(undefined)}>
-        <Space wrap>
-          <Form.Item name="productId" label="稳定产品 ID" rules={[{ required: true }]}><Input disabled={!!active} /></Form.Item>
-          <Form.Item name="planVersionId" label="销售计划版本 ID" rules={[{ required: true }]}><Input /></Form.Item>
-          <Form.Item name="selectedItems" label="可选项（逗号分隔）"><Input /></Form.Item>
-        </Space>
-        <Form.Item name="values" label="商户覆盖值 JSON（按合约项分组，仅允许已授权字段）"><Input.TextArea rows={3} placeholder='{"test.checkout":{"checkout.themeCode":"COMPACT"}}' /></Form.Item>
+      <Signing rows={catalog.rows} productId={active?.productId} selection={selection} change={v => { select(v); setTarget(undefined) }} />
         <Space><Button onClick={() => run(() => sign(true))}>预览条款</Button><Popconfirm title="确认签署并保存快照？" onConfirm={() => run(() => sign(false))}><Button type="primary">{active ? '追加版本' : '签约'}</Button></Popconfirm></Space>
-      </Form>
       {target && <Comparison current={active} target={target} />}
       <CheckoutPreview contract={target ?? active} />
     </>}
   </Space>
   return <Card title="收单合约" loading={false}>
+    {catalog.error && <Alert type="error" message={catalog.error} />}
     {error && <Alert type="error" message={error} />}
     {notice && <Alert type="success" message={notice} />}
     <fieldset disabled={loading} style={{ border: 0, padding: 0, minWidth: 0 }}>

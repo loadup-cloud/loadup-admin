@@ -98,7 +98,7 @@ export const refundStates: Record<RefundState, Label> = {
 export const paymentChannels: Record<PaymentChannel, string> = {
   ALIPAY: '支付宝',
   WECHAT: '微信支付',
-  UNIONPAY: '银联',
+  UNIONPAY: '银联云闪付',
 }
 
 export const accessModes: Record<AccessMode, string> = {

@@ -29,7 +29,8 @@ function checkoutView(contract?: Contract): CheckoutView | undefined {
     .sort()
   const hasCapability = (brand: string, method: string) => ['DIRECT', 'SERVICE_PROVIDER'].some(mode =>
     read(`channel.${brand}.${mode}.${method}.enabled`) === 'true')
-  const options = ['ALIPAY', 'WECHAT'].flatMap(brand => ['H5', 'JSAPI'].map(method => {
+  const options = ['ALIPAY', 'WECHAT', 'UNIONPAY'].flatMap(brand =>
+    (brand === 'UNIONPAY' ? ['H5', 'QR_CODE'] : ['H5', 'JSAPI']).map(method => {
     const prefix = `checkout.option.${brand}.${method}`
     const capability = hasCapability(brand, method)
     const configuredVisible = read(prefix + '.visible')
@@ -63,7 +64,9 @@ function checkoutView(contract?: Contract): CheckoutView | undefined {
     environments: [
       environment('微信 MicroMessenger', option => option.brand === 'WECHAT' && option.method === 'JSAPI', '仅微信 JSAPI；另须部署微信网页授权应用，缺少配置时隐藏'),
       environment('支付宝 AlipayClient', option => option.brand === 'ALIPAY' && option.method === 'H5', '仅已部署的支付宝 H5，不展示微信或未接入的 JSAPI'),
-      environment('普通浏览器', option => option.method === 'H5', '仅合约允许且实际可执行的支付宝、微信 H5'),
+      environment('云闪付', option => option.brand === 'UNIONPAY' && option.method === 'H5', '仅银联直连 H5'),
+      environment('普通移动浏览器', option => option.method === 'H5', '按合约展示支付宝、微信、云闪付 H5'),
+      environment('桌面浏览器', option => option.method === 'QR_CODE' || (option.brand === 'ALIPAY' && option.method === 'H5'), '支付宝 H5 或云闪付主扫'),
     ],
   }
 }

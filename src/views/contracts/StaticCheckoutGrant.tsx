@@ -14,17 +14,24 @@ export function StaticCheckoutGrant({ merchantId }: { merchantId: string }) {
   const [grant, setGrant] = useState<Grant | null>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
   const refresh = useCallback(async () => {
     setError('')
     setGrant(undefined)
     try {
       const { data } = await request<Grant[]>(base + 'static-checkout', { id: merchantId })
+      setNow(Date.now())
       setGrant(data?.[0] ?? null)
     } catch (e) {
       setError(upmsErrorText(e))
     }
   }, [merchantId, request])
   useEffect(() => { if (allowed) void refresh() }, [allowed, refresh])
+  useEffect(() => {
+    if (!allowed || grant?.state !== 'ACTIVE') return
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [allowed, grant])
   if (!allowed) return null
 
   async function change() {
@@ -49,8 +56,8 @@ export function StaticCheckoutGrant({ merchantId }: { merchantId: string }) {
       setBusy(false)
     }
   }
-  const active = grant?.state === 'ACTIVE' && Date.parse(grant.validFrom) <= Date.now()
-    && (!grant.validTo || Date.parse(grant.validTo) > Date.now())
+  const active = grant?.state === 'ACTIVE' && Date.parse(grant.validFrom) <= now
+    && (!grant.validTo || Date.parse(grant.validTo) > now)
   return <Space direction="vertical" style={{ marginBottom: 20 }}>
     <Space wrap>
       <Typography.Text strong>静态收银台建单授权</Typography.Text>

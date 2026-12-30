@@ -4,9 +4,20 @@ export type RefundState = 'INIT' | 'PROCESSING' | 'UNKNOWN' | 'SUCCEEDED' | 'FAI
 export type PaymentChannel = 'ALIPAY' | 'WECHAT' | 'UNIONPAY'
 export type AccessMode = 'DIRECT' | 'SERVICE_PROVIDER'
 
+export type TradeLocation = {
+  merchantName?: string
+  merchantCode?: string
+  storeId?: string
+  storeName?: string
+  storeCode?: string
+  routingProfileRef?: string
+  bindingRevisionIds?: string[]
+}
+
 export type TradeOrder = {
   orderId: string
   payeeMerchantId: string
+  location?: TradeLocation | null
   merchantOrderNo?: string | null
   currency: string
   amountMinor: number
@@ -26,6 +37,7 @@ export type TradePayment = {
   paymentId: string
   orderId: string
   payeeMerchantId: string
+  location?: TradeLocation | null
   amountMinor: number
   currency: string
   state: PaymentState
@@ -43,6 +55,7 @@ export type TradeRefund = {
   paymentId?: string | null
   orderId: string
   payeeMerchantId: string
+  location?: TradeLocation | null
   amountMinor: number
   currency: string
   state: RefundState

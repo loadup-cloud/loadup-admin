@@ -53,7 +53,7 @@ export function Signing({ rows, productId, selection, change }: { rows: Entry[];
 
 export function CatalogEditor({ rows, refresh }: { rows: Entry[]; refresh: () => void }) {
   const request = useUpms()
-  const [kind, setKind] = useState<Kind>('CONDITION')
+  const [kind, setKind] = useState<Kind>('PRODUCT')
   const [form] = Form.useForm()
   const [editing, setEditing] = useState<Entry>()
   const [busy, setBusy] = useState(false)

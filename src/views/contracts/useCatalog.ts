@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { requestPage, upmsErrorText, useUpms } from '../../utils/useUpms'
 
-export const kinds = { CONDITION: '条件库', CONDITION_GROUP: '条件组', PRODUCT: '产品', SALES_PLAN: '销售方案' }
+export const kinds = { PRODUCT: '产品信息', SALES_PLAN: '销售方案', CONDITION_GROUP: '条件组', CONDITION: '条件库' }
 export type Kind = keyof typeof kinds
 export type Range = { minimum?: string; maximum?: string; allowedValues?: string[] }
 type Definition = Range & {

@@ -4,7 +4,7 @@
 
 列表、引用、删除、直传和下载。宿主合并 `fileErrorMessages`。
 
-宿主按 [普通版入口](../../apps/boot-admin/src/modules.ts) 的原位置登记模块。页面路径为 `/files`，访问条件为有效菜单。
+宿主按 [普通版入口](../../../loadup-boot/loadup-boot-admin-ui/src/modules.ts) 的原位置登记模块。页面路径为 `/files`，访问条件为有效菜单。
 
 ```ts
 import { createFilesRoutes } from '@loadup-cloud/admin-file'

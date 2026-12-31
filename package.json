@@ -1,5 +1,5 @@
 {
-  "name": "loadup-boot-admin",
+  "name": "loadup-admin",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -8,26 +8,8 @@
     "node": "^22.13.0 || >=24.0.0"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "eslint . --max-warnings 0",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "@ant-design/icons": "^6.3.2",
-    "@ant-design/pro-components": "3.1.15-9",
-    "@loadup-cloud/admin-approval": "workspace:*",
-    "@loadup-cloud/admin-core": "workspace:*",
-    "@loadup-cloud/admin-dictionary": "workspace:*",
-    "@loadup-cloud/admin-file": "workspace:*",
-    "@loadup-cloud/admin-form": "workspace:*",
-    "@loadup-cloud/admin-inbox": "workspace:*",
-    "@loadup-cloud/admin-system": "workspace:*",
-    "@loadup-cloud/admin-transfer": "workspace:*",
-    "antd": "^6.5.0",
-    "react": "^19.2.7",
-    "react-dom": "^19.2.7",
-    "react-router-dom": "^7.18.0"
+    "build": "pnpm --filter './packages/*' --workspace-concurrency=2 run build",
+    "lint": "eslint . --max-warnings 0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -41,6 +23,13 @@
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.7.0",
     "typescript": "^6.0.3",
-    "vite": "^8.1.0"
+    "vite": "^8.1.0",
+    "@ant-design/icons": "^6.3.2",
+    "@ant-design/pro-components": "3.1.15-9",
+    "antd": "^6.5.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "react-router-dom": "^7.18.0",
+    "@loadup-cloud/admin-core": "workspace:*"
   }
 }

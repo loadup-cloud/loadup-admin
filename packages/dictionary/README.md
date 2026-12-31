@@ -4,7 +4,7 @@
 
 类型、字典项和自定义分页。宿主合并 `dictionaryErrorMessages`。
 
-宿主按 [普通版入口](../../apps/boot-admin/src/modules.ts) 的原位置登记模块。页面路径为 `/dictionaries`，访问条件为仅超级管理员。
+宿主按 [普通版入口](../../../loadup-boot/loadup-boot-admin-ui/src/modules.ts) 的原位置登记模块。页面路径为 `/dictionaries`，访问条件为仅超级管理员。
 
 ```ts
 import { dictionaryRoutes } from '@loadup-cloud/admin-dictionary'

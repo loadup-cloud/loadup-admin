@@ -4,7 +4,7 @@
 
 任务提交、查询、审核、重试和结果下载。合并 `transferErrorMessages`，工作台仅在已授权 /transfer 时挂载 RecentTransferTasks。
 
-宿主按 [普通版入口](../../apps/boot-admin/src/modules.ts) 的原位置登记模块。页面路径为 `/transfer`，访问条件为有效菜单。
+宿主按 [普通版入口](../../../loadup-boot/loadup-boot-admin-ui/src/modules.ts) 的原位置登记模块。页面路径为 `/transfer`，访问条件为有效菜单。
 
 ```ts
 import { createTransferRoutes } from '@loadup-cloud/admin-transfer'

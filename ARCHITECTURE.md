@@ -2,47 +2,17 @@
 
 ## Core、System 与应用装配
 
-[公共框架](packages/core/ARCHITECTURE.md) 提供应用壳、主题、路由与守卫、会话、HTTP、分页及通用组件。宿主通过 [profile.ts](apps/boot-admin/src/profile.ts) 注入菜单查询、部署代码解析、业务错误文案、标题与顶栏扩展。[基础系统包](packages/system/ARCHITECTURE.md) 提供 auth、audit、upms、users 四组路由和 UPMS 菜单查询。[账号适配器](packages/system/src/utils/upms.ts) 保留登录、密码策略、匿名重置、账号锁定和角色分配规则。工作台及卡片仍由宿主装配。
+[公共框架](packages/core/ARCHITECTURE.md) 提供应用壳、主题、路由与守卫、会话、HTTP、分页及通用组件。宿主通过 [profile.ts](../loadup-boot/loadup-boot-admin-ui/src/profile.ts) 注入菜单查询、部署代码解析、业务错误文案、标题与顶栏扩展。[基础系统包](packages/system/ARCHITECTURE.md) 提供 auth、audit、upms、users 四组路由和 UPMS 菜单查询。[账号适配器](packages/system/src/utils/upms.ts) 保留登录、密码策略、匿名重置、账号锁定和角色分配规则。工作台及卡片仍由宿主装配。
 
 登录态下 MenuAccessProvider 按 accessToken 重建，宿主提供的 NotificationUnreadProvider 按 userId 重建。通知铃铛仅在有用户且注册 HeaderAction 时显示。去掉这两项扩展时，Core 仍可渲染布局。宿主需同时移除依赖通知上下文的业务路由和工作台卡片。
 
 宿主从 System 的公开入口取得用户选择器，向文件、导入导出路由传入所有者筛选渲染函数。通知发布继续使用多选，审计在 System 内复用单选。宿主只读取一次密码重置开关，登录页和重置路由共享该值。Core 不反向依赖 System。
 
-## 可选能力与 Boot 扩展
-
-[根入口](apps/boot-admin/src/modules.ts) 继续装配全部能力。工作台由宿主组合 Inbox 的 RecentNotifications 和 Transfer 的 RecentTransferTasks。后者只在菜单授权包含 /transfer 时挂载，未授权时不发起任务查询。各包导出的错误文案由 [Profile](apps/boot-admin/src/profile.ts) 汇总。
-
-```mermaid
-flowchart LR
-  Host[宿主] --> System
-  Host --> Dictionary
-  Host --> Approval
-  Host --> Inbox
-  Host --> File
-  Host --> Transfer
-  Host --> Form
-  Host --> Boot[Boot 设备领用与通知扩展]
-  Boot --> Form
-  Boot --> System
-  Boot -.操作契约.-> Inbox
-  Form --> File
-  Transfer --> File
-  System --> Core
-  Dictionary --> Core
-  Approval --> Core
-  Inbox --> Core
-  File --> Core
-  Form --> Core
-  Transfer --> Core
-```
-
-Inbox 只提供个人消息和管理操作插槽。Boot 按顺序传入四个弹窗描述，Inbox 在工具栏与弹窗两处检查超管角色。未提供操作时即使超管也只看到个人消息。设备领用的 ASSET 命名空间由宿主指定。File、Transfer 的所有者控件由宿主提供。六个能力包均不导入 System 或产品应用。
-
 ## 页面与路由
 
 `PageLayout` 统一维护侧栏折叠状态，通过 `useResponsive` 读取断点并传给头部、侧栏和内容区。手机上限为 768px，平板上限为 1024px。进入手机布局和手机端选择菜单后收起侧栏。登录页使用 `authBackground` 生成主题背景。
 
-[main.tsx](apps/boot-admin/src/main.tsx) 将 [显式模块列表](apps/boot-admin/src/modules.ts) 交给 [createAdminRouter](packages/core/src/router/index.tsx)。当前普通版入口注册 12 个模块和 16 条页面路径，页面继续使用 lazy。模块 ID、完整路径和菜单 key 重复时拒绝启动，要求菜单授权的页面还必须提供非空字符串 key。保持注册顺序以稳定同序号菜单的相对位置。
+[main.tsx](../loadup-boot/loadup-boot-admin-ui/src/main.tsx) 将 [显式模块列表](../loadup-boot/loadup-boot-admin-ui/src/modules.ts) 交给 [createAdminRouter](packages/core/src/router/index.tsx)。页面继续使用 lazy。模块 ID、完整路径和菜单 key 重复时拒绝启动，要求菜单授权的页面还必须提供非空字符串 key。保持注册顺序以稳定同序号菜单的相对位置。
 
 登录和密码重置使用认证布局。其余页面由 ProtectedRoute 递归检查会话、超管角色和菜单授权。根路径与未知路径都经 AccountHome 根据会话跳转。应用壳由 App 和布局组件提供，Zustand 分别保存会话和界面设置。
 

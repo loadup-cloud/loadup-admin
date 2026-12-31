@@ -61,18 +61,7 @@ export default [
     },
   })),
   {
-    files: ['src/**/*.{ts,tsx}', 'apps/*/src/**/*.{ts,tsx}'],
-    rules: {
-      'no-restricted-imports': ['error', {
-        patterns: [
-          { group: ['**/packages/**'], message: '请使用公共包入口。' },
-          { regex: '^@loadup-cloud/admin-(?!core/styles[.]css$)[^/]+/', message: '禁止引用包内私有路径。' },
-        ],
-      }],
-    },
-  },
-  {
-    files: ['src/views/**/*.router.tsx', 'apps/*/src/**/*.router.tsx', 'packages/*/src/views/**/*.router.tsx', 'examples/views/**/*.router.tsx'],
+    files: ['packages/*/src/views/**/*.router.tsx', 'examples/views/**/*.router.tsx'],
     rules: {
       'react-refresh/only-export-components': 'off',
     },

@@ -4,7 +4,7 @@
 
 列表、已读、全部已读、归档、未读数。宿主合并 `inboxErrorMessages`，把 NotificationUnreadProvider 和 NotificationBell 分别注册为 SessionProvider、HeaderAction。
 
-宿主按 [普通版入口](../../apps/boot-admin/src/modules.ts) 的原位置登记模块。页面路径为 `/notifications`，访问条件为登录用户。
+宿主按 [普通版入口](../../../loadup-boot/loadup-boot-admin-ui/src/modules.ts) 的原位置登记模块。页面路径为 `/notifications`，访问条件为登录用户。
 
 ```ts
 import { createInboxRoutes } from '@loadup-cloud/admin-inbox'

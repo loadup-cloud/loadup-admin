@@ -1,5 +1,5 @@
 {
-  "name": "react-admin-dashboard",
+  "name": "loadup-boot-admin",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -16,16 +16,21 @@
   "dependencies": {
     "@ant-design/icons": "^6.3.2",
     "@ant-design/pro-components": "3.1.15-9",
+    "@loadup-cloud/admin-approval": "workspace:*",
+    "@loadup-cloud/admin-core": "workspace:*",
+    "@loadup-cloud/admin-dictionary": "workspace:*",
+    "@loadup-cloud/admin-file": "workspace:*",
+    "@loadup-cloud/admin-form": "workspace:*",
+    "@loadup-cloud/admin-inbox": "workspace:*",
+    "@loadup-cloud/admin-system": "workspace:*",
+    "@loadup-cloud/admin-transfer": "workspace:*",
     "antd": "^6.5.0",
-    "lodash-es": "^4.18.1",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-router-dom": "^7.18.0",
-    "zustand": "^5.0.14"
+    "react-router-dom": "^7.18.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/lodash-es": "^4.17.12",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@typescript-eslint/eslint-plugin": "^8.62.0",

@@ -1,0 +1,101 @@
+import { AccountHome, useUserStore } from '@loadup-cloud/admin-core'
+import { authBackground } from '../background'
+import { useState, useMemo } from 'react'
+import { App, Form, Input, Button, Card, Typography, Space, theme } from 'antd'
+import { UserOutlined, LockOutlined } from '@ant-design/icons'
+import { Link } from 'react-router-dom'
+import { login as loginToUpms, type LoginCredentials } from '../../../utils/upms'
+
+const { Title, Text } = Typography
+
+const LoginPage = ({ passwordResetEnabled, title }: { passwordResetEnabled: boolean; title: string }) => {
+  const [loading, setLoading] = useState(false)
+  const login = useUserStore((state) => state.login)
+  const session = useUserStore((state) => state.session)
+  const { message } = App.useApp()
+  const { token } = theme.useToken()
+
+  const backgroundStyle = useMemo(() => authBackground(token), [token])
+
+  const onFinish = async (values: LoginCredentials) => {
+    setLoading(true)
+    try {
+      login(await loginToUpms(values))
+    } catch (error: unknown) {
+      void message.error(error instanceof Error ? error.message : '登录失败，请重试。')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (session) return <AccountHome />
+
+  return (
+    <div style={backgroundStyle}>
+      <Card
+        style={{
+          width: 400,
+          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+        }}
+      >
+        <Space orientation="vertical" size="large" style={{ width: '100%' }}>
+          <div style={{ textAlign: 'center' }}>
+            <Title level={2}>登录 {title}</Title>
+            <Text type="secondary">使用你的 UPMS 账号登录</Text>
+          </div>
+
+          <Form<LoginCredentials>
+            name="login"
+            onFinish={onFinish}
+            size="large"
+            layout="vertical"
+          >
+            <Form.Item
+              name="username"
+              rules={[
+                { required: true, whitespace: true, message: '请输入账号' },
+              ]}
+            >
+              <Input
+                prefix={<UserOutlined />}
+                aria-label="账号"
+                autoComplete="username"
+                placeholder="账号"
+              />
+            </Form.Item>
+
+            <Form.Item
+              name="password"
+              rules={[
+                { required: true, message: '请输入密码' },
+              ]}
+            >
+              <Input.Password
+                prefix={<LockOutlined />}
+                aria-label="密码"
+                autoComplete="current-password"
+                placeholder="密码"
+              />
+            </Form.Item>
+
+            <Form.Item>
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={loading}
+                block
+              >
+                登录
+              </Button>
+            </Form.Item>
+            {passwordResetEnabled && <Link to="/auth/password-reset">忘记密码？</Link>}
+          </Form>
+
+        </Space>
+      </Card>
+    </div>
+  )
+}
+
+export default LoginPage
+

@@ -7,7 +7,7 @@ import globals from 'globals'
 
 export default [
   {
-    ignores: ['dist'],
+    ignores: ['**/dist'],
   },
   js.configs.recommended,
   {
@@ -39,7 +39,40 @@ export default [
     },
   },
   {
-    files: ['src/views/**/*.router.tsx'],
+    files: ['packages/core/src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{ group: ['@loadup-cloud/*'], message: 'Core 通过宿主注入业务能力。' }],
+      }],
+    },
+  },
+  ...[
+    { packages: ['system', 'approval', 'dictionary', 'file', 'inbox'], allowed: 'core' },
+    { packages: ['form', 'transfer'], allowed: 'core|file' },
+  ].map(({ packages, allowed }) => ({
+    files: packages.map(name => `packages/${name}/src/**/*.{ts,tsx}`),
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [
+          { regex: `^@loadup-cloud/(?!admin-(?:${allowed})$)`, message: '仅允许引用本包已声明的公共能力入口。' },
+          { group: ['**/packages/**', '**/src/**'], message: '禁止跨包引用宿主或其他包的源码。' },
+        ],
+      }],
+    },
+  })),
+  {
+    files: ['src/**/*.{ts,tsx}', 'apps/*/src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [
+          { group: ['**/packages/**'], message: '请使用公共包入口。' },
+          { regex: '^@loadup-cloud/admin-(?!core/styles[.]css$)[^/]+/', message: '禁止引用包内私有路径。' },
+        ],
+      }],
+    },
+  },
+  {
+    files: ['src/views/**/*.router.tsx', 'apps/*/src/**/*.router.tsx', 'packages/*/src/views/**/*.router.tsx', 'examples/views/**/*.router.tsx'],
     rules: {
       'react-refresh/only-export-components': 'off',
     },

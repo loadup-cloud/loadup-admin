@@ -32,5 +32,8 @@ jobs:
       - name: Lint
         run: pnpm run lint
 
+      - name: Build workspace libraries in dependency order
+        run: pnpm --filter './packages/*' --workspace-concurrency=2 run build
+
       - name: Build
         run: pnpm run build

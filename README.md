@@ -2,6 +2,25 @@
 
 LoadUp Admin 是连接 UPMS 与 LoadUp 业务模块的管理端。页面、请求与会话边界见 [架构设计](ARCHITECTURE.md)。
 
+## 公共框架、基础系统与宿主
+
+[入口](apps/boot-admin/src/main.tsx) 引入 `@loadup-cloud/admin-core/styles.css`，通过 `createAdminRouter(modules, profile)` 装配应用。[模块清单](apps/boot-admin/src/modules.ts) 负责页面注册，[宿主配置](apps/boot-admin/src/profile.ts) 提供菜单查询、部署代码、错误文案、通知组件和首页地址。只从包根导入组件与类型。[System](packages/system/README.md) 提供认证、账号安全、用户、角色、部门、权限和审计。开发服务器直接读取各包的工作区源码。
+
+### 可选能力
+
+| 能力 | 包名 | 页面 | 前端访问条件 | 工作区依赖 |
+|---|---|---|---|---|
+| [数据字典](packages/dictionary/README.md) | `@loadup-cloud/admin-dictionary` | `/dictionaries` | 仅超级管理员 | Core |
+| [文件资源](packages/file/README.md) | `@loadup-cloud/admin-file` | `/files` | 有效菜单 | Core |
+| [表单设计与实例](packages/form/README.md) | `@loadup-cloud/admin-form` | `/forms/design` | 有效菜单及命名空间权限 | Core 和 File |
+| [审批管理](packages/approval/README.md) | `@loadup-cloud/admin-approval` | `/approval` | 有效菜单及应用权限 | Core |
+| [个人收件箱](packages/inbox/README.md) | `@loadup-cloud/admin-inbox` | `/notifications` | 登录用户 | Core |
+| [导入导出](packages/transfer/README.md) | `@loadup-cloud/admin-transfer` | `/transfer` | 有效菜单 | Core 和 File |
+
+[Boot 模块](apps/boot-admin/README.md) 提供设备领用示例和通知管理扩展。普通版不注册支付页面。只要收件箱的宿主使用 `createInboxRoutes()`，无需导入 Boot 扩展。
+
+构建所有公共库可在根目录执行 `pnpm --filter './packages/*' --workspace-concurrency=2 run build`。输出位于各包的 dist 目录。工作区普通开发无需预先生成库产物。
+
 ## 角色菜单
 
 侧栏将工作台、账号安全和站内通知归到「个人中心」。超级管理员可进入「系统管理」。业务页面由 UPMS 的有效角色菜单驱动。管理员可在「权限管理」创建无路径的分组，随后为其二级菜单填写 `/files`、`/transfer`、`/forms/design`、`/forms/device-request` 或 `/approval`，再在「角色管理」勾选页面权限。Boot 提供默认角色和菜单，详见 [Boot 接入手册](../loadup-boot/README.md#admin-菜单和角色)。
@@ -14,6 +33,8 @@ LoadUp Admin 是连接 UPMS 与 LoadUp 业务模块的管理端。页面、请�
 
 ## 本地运行
 
+普通版从仓库根目录启动，源码位于 apps/boot-admin。Pay 前端在同级 loadup-pay 仓库的 loadup-pay-admin/loadup-pay-admin-ui 独立启动。pnpm Workspace 已接入 [@loadup-cloud/admin-core](packages/core/README.md) 和 [@loadup-cloud/admin-system](packages/system/README.md)，应用依赖声明为 `workspace:*`。在仓库根运行命令，应用构建输出仍为 `dist/`。模板和模拟数据位于 `examples/`，不参与应用装配。
+
 需要 Node.js 22.13+（22.x）或 24+，pnpm 版本由 [package.json](package.json) 固定。先启动 [LoadUp Boot](../loadup-boot/README.md) 或兼容的后端，再在本仓库执行。
 
 ```sh
@@ -25,11 +46,11 @@ pnpm run dev
 
 ## 已接入业务
 
-登录后进入「工作台」(`/workbench`)。这里显示本人最近五条通知、未读数和最近五条导入导出任务。支持查看通知正文、标记已读、打开站内链接，以及下载已成功任务的结果文件。
+登录后进入「工作台」(`/workbench`)。这里显示本人最近五条通知与未读数，拥有 /transfer 菜单授权时还显示最近五条导入导出任务。支持查看通知正文、标记已读、打开站内链接，以及下载已成功任务的结果文件。
 
 用户列表、用户选择器和角色成员弹窗均以 `keyword` 调用 `POST /api/upms/user/list`，按账号、昵称或姓名搜索。需配套支持 `keyword` 的 UPMS 版本。
 
-用户管理需要 UPMS 超级管理员角色，支持关键词筛选、服务端分页、新增、编辑、删除、选择部门和分配角色，以及锁定和解锁。编辑时姓名、邮箱和手机号留空会保留原值，勾选对应的清空选项并保存才会移除原值。变更或清空联系方式后，对应验证状态会重置。临时锁定时，编辑页只能保持锁定或停用账号。提前解锁请使用用户列表的解锁操作。列表同时展示启停状态和手动锁定标记。缺少锁定标记或角色分配资格时禁止新增角色，仍可移除已有角色。新增页面沿用模板的 `*.router.tsx` 模块注册方式，示例业务模块保留在源码中。
+用户管理需要 UPMS 超级管理员角色，支持关键词筛选、服务端分页、新增、编辑、删除、选择部门和分配角色，以及锁定和解锁。编辑时姓名、邮箱和手机号留空会保留原值，勾选对应的清空选项并保存才会移除原值。变更或清空联系方式后，对应验证状态会重置。临时锁定时，编辑页只能保持锁定或停用账号。提前解锁请使用用户列表的解锁操作。列表同时展示启停状态和手动锁定标记。缺少锁定标记或角色分配资格时禁止新增角色，仍可移除已有角色。
 
 用户编辑和角色成员管理仅允许给可用账号新增启用角色。停用、锁定、账号或凭据过期时仍可移除已有角色。编辑时若同时启用停用账号，可按启用后的资格新增角色。保存时若提示角色已变化，请重新打开用户编辑框核对最新角色。
 
@@ -41,9 +62,9 @@ pnpm run dev
 
 「设备领用申请」位于 `/forms/device-request`，使用 `/api/forms/ASSET/instances`。LoadUp Boot 的 local profile 提供已发布的示例，拥有 `form:asset:fill` 的账号可直接点「创建申请」。也可指定发布 ID 或通过 `?releaseId=<发布 ID>` 打开填写入口。保存草稿后可通过申请编号或实例链接重新打开。提交后回显服务端冻结的结果。
 
-其他业务可复用 `src/components/forms/FormInstanceEditor.tsx`，传入命名空间和后端实例详情。字段身份、控件、选项和锁定规则来自该实例绑定的发布定义。草稿请求按条目和字段 Key 发送用户填写值。
+其他业务可从 `@loadup-cloud/admin-form` 导入 `FormInstanceEditor`，传入命名空间和后端实例详情。字段身份、控件、选项和锁定规则来自该实例绑定的发布定义。草稿请求按条目和字段 Key 发送用户填写值。
 
-启用 S3 后，设备领用表单的附件会从浏览器直传到临时区。其他业务页面可复用 `src/components/files/DirectFilePicker.tsx`，通过 `onChange` 接收 `uploadTokens` 和 `incomplete`。等附件上传完成后，将 `uploadTokens` 随业务请求提交，由后端归档到该业务的目录。S3 Bucket 的 CORS 需允许 Admin 的来源发起 `PUT` 和预签名请求头。
+启用 S3 后，设备领用表单的附件会从浏览器直传到临时区。其他业务页面可从 `@loadup-cloud/admin-file` 导入 `DirectFilePicker`，通过 `onChange` 接收 `uploadTokens` 和 `incomplete`。等附件上传完成后，将 `uploadTokens` 随业务请求提交，由后端归档到该业务的目录。S3 Bucket 的 CORS 需允许 Admin 的来源发起 `PUT` 和预签名请求头。
 
 「表单设计」位于 `/forms/design`。设计权限可查看字段目录、编辑字段组和模板草稿、预览模板。发布权限还可以新增字段版本、发布字段组和模板，以及退役模板。本地设备领用示例使用 `form:asset:design` 和 `form:asset:publish`。在字段组设置控件、分区和顺序，在模板引用已发布的字段组版本。模板发布后可从预览复制发布 ID。
 
@@ -63,18 +84,16 @@ pnpm run dev
 
 ## 新增管理页面
 
-1. 在 `src/views/<业务名>` 放置页面和对应的 `*.router.tsx`，通过默认导出注册 `AdminRouterItem`。
+1. 在 `apps/boot-admin/src/views/<业务名>` 放置页面和对应的 `*.router.tsx`，默认导出 `AdminRouterItem[]`，页面保留懒加载。在 [src/modules.ts](apps/boot-admin/src/modules.ts) 显式导入并登记，例如 `{ id: 'workbench', routes: workbench }`。仅新增文件不会注册页面。
 2. 配置 `meta.key`、`label`、`title` 与 `order`。详情页用 `hideInMenu` 控制菜单展示。用 `requiresSuperAdmin` 标记系统管理页面。业务页面设置 `requiresMenuGrant`，并在 UPMS 登记匹配 `meta.key` 的菜单资源路径。
-3. 使用 `src/utils/upms.ts` 中的请求适配器接入后端，按统一业务报文处理成功、失败和分页。服务端执行资源授权。
+3. 从 `@loadup-cloud/admin-core` 导入 `useUpms` 和 `requestPage` 接入后端，按统一业务报文处理成功、失败和分页。服务端执行资源授权。
 4. 使用 `pnpm run lint` 检查页面和类型约定，连接本地后端检查页面入口和请求。
 
-主题可通过 `src/store/config.ts` 切换预设、浅色或深色显示并保存界面偏好。
+主题可通过 Core 导出的 `useConfigStore` 切换预设、浅色或深色显示并保存界面偏好。
 
 ## 发布
 
-部署 Pay Admin 时，由同级 `loadup-pay` 的发布脚本构建本仓库，并将 `dist/` 打包到 Pay Admin JAR。前端在启动请求中从同源 `/admin-config.json` 取得部署代码。 [Pay Admin 部署](../loadup-pay/loadup-pay-admin/README.md#admin-前端部署)
-
-独立部署默认显示「忘记密码」。宿主未提供匿名密码策略和邮箱重置接口时，在启动 Vite 或构建前设置 `VITE_LOADUP_PASSWORD_RESET=false`。Pay 发布脚本自动设置该值。关闭后直达 `/auth/password-reset` 会跳回登录页，接口授权仍由后端控制。
+独立部署默认显示「忘记密码」。宿主未提供匿名密码策略和邮箱重置接口时，在启动 Vite 或构建前设置 `VITE_LOADUP_PASSWORD_RESET=false`。关闭后直达 `/auth/password-reset` 会跳回登录页，接口授权仍由后端控制。
 
 单独托管前端时可按下列步骤构建。
 
@@ -92,35 +111,3 @@ pnpm run preview
 MIT © [Yujian Xue](https://yujay.dev)。
 
 界面使用 [Ant Design](https://ant.design/)、[React Router](https://reactrouter.com/)、[Vite](https://vite.dev/) 和 [Zustand](https://github.com/pmndrs/zustand)。
-
-### 门店收款
-
-在「收款管理 → 门店配置」按已签约产品打开「门店收款」。使用 merchant:read 查询方案、查看二维码，使用 merchant:write 新增门店、停启及分配已发布的方案。保存后仅影响新订单。旧 merchantId 静态码需要重新生成。
-
-### 渠道账户与收款方案
-
-在「收款管理」查询商户后，打开「渠道账户与收款方案」。可在签约前完成账户和方案配置。
-
-1. 在渠道商户账户页新增微信、支付宝或银联账户。填入实际渠道身份、已部署的凭证引用和版本，选择已开通方式，确认发布。更新账户须重新填写身份和凭证引用，暂停的账户可发布新版本恢复，永久撤销后编码不可复用。
-2. 在收款方案页填写名称，从启用账户中逐条选择支付方式。按优先顺序排列，可复制已发布方案再编辑。编辑内容仅保留在当前页面，发布后生成独立版本。
-3. 在产品行打开门店收款，选择商户默认或具体门店，选「指定方案」。按名称搜索并查看渠道顺序后保存。相同名称以版本短码区分。发布新方案不会自动切换已分配门店。
-
-查询需要 merchant:read。管理账户需要 merchant:binding:manage，发布方案需要 merchant:routing:publish，门店分配需要 merchant:write。服务端仍逐项检查权限。
-
-## 业务菜单
-
-| 菜单 | 路由 | 操作 |
-|---|---|---|
-| 商户管理 | `/merchants` | 商户查询、创建、资料维护、停启、签约和合约版本管理 |
-| 产品与销售方案 | `/products` | 产品信息、销售方案、条件组和条件库的维护与发布 |
-| 收款管理 | `/collections` | 渠道商户账户、收款方案、门店分配与静态码 |
-
-商户管理与收款管理默认分页展示商户。名称、简称、省份、城市支持部分匹配，商户 ID、编码、类型、行业、国家代码和状态精确匹配。多个条件同时生效。签约从已发布销售方案中选择，产品维护使用独立入口。
-
-### 静态收银台建单授权
-
-具备 `pay:customer:manage` 的管理员在「收款管理 → 门店配置」查看、开通或撤销商户级建单授权。开通后 `cashier-static` 可为该商户各门店创建订单，退款权限独立管理。撤销按授权版本校验，失败后先刷新状态。
-
-### 交易查询范围
-
-在「交易查询」选择商户后可选其门店，点击「筛选交易」后，订单、支付、退款共享范围。「清除范围」清空两项条件。候选列表需要 `merchant:read`，具备交易查询权限的用户也可以直接输入名称片段、完整编码或 ID。详情展示订单归属、收款方案及渠道账户版本 ID。

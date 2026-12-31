@@ -1,0 +1,7 @@
+export const dictionaryErrorMessages = {
+  DICTIONARY_DICTIONARY_TYPE_CODE_ALREADY_EXISTS: '该字典编码已存在。',
+  DICTIONARY_DICTIONARY_TYPE_NOT_EMPTY: '请先删除此字典下的所有字典项。',
+  DICTIONARY_DICTIONARY_TYPE_NOT_FOUND: '字典已不存在，请刷新列表。',
+  DICTIONARY_DICTIONARY_ITEM_NOT_FOUND: '字典项已不存在，请刷新列表。',
+  DICTIONARY_INVALID_DICTIONARY_CODE: '字典编码格式不正确。',
+}

@@ -1,0 +1,39 @@
+{
+  "name": "@loadup-cloud/admin-dictionary",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "loadup-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "scripts": {
+    "build": "vite build --config ../../tooling/vite.library.ts && tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@loadup-cloud/admin-core": "^0.1.0",
+    "antd": "^6.5.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^6.3.2",
+    "@ant-design/pro-components": "3.1.15-9"
+  },
+  "devDependencies": {
+    "@loadup-cloud/admin-core": "workspace:*",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.1.0"
+  }
+}
